@@ -11,8 +11,12 @@ Usage:
 Updates:
   - .claude-plugin/plugin.json
   - .codex-plugin/plugin.json
+  - .antigravity-plugin/plugin.json
+  - plugin.json (Kiro)
   - gemini-extension.json
-  - version: field in all neo4j-*-skill/SKILL.md (adds if missing)
+
+Per-skill `version:` fields in SKILL.md are NOT touched: each skill is
+versioned on its own (bump the patch when that skill's content changes).
 
 Then runs lint_skills.py and prints the git commands to review and run.
 """
@@ -31,13 +35,12 @@ VERSION_FILES = [
     ROOT / ".claude-plugin" / "plugin.json",
     ROOT / ".codex-plugin" / "plugin.json",
     ROOT / "gemini-extension.json",
+    ROOT / ".antigravity-plugin" / "plugin.json",
+    ROOT / "plugin.json",  # Kiro power (Agent Plugins format)
 ]
 
+VERSION_LINE_RE = re.compile(r'^(\s*"version":\s*")[^"]*(")', re.MULTILINE)
 VERSION_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
-
-# Frontmatter version field — present or absent
-FM_VERSION_RE = re.compile(r"^(version:\s*)(.+)$", re.MULTILINE)
-FM_END_RE = re.compile(r"^---\s*$", re.MULTILINE)
 
 
 def read_current_version() -> str:
@@ -62,61 +65,18 @@ def bump(version: str, kind: str) -> str:
 def update_json_files(new_version: str, *, dry_run: bool = False) -> list[str]:
     updated = []
     for path in VERSION_FILES:
-        data = json.loads(path.read_text())
-        old = data.get("version", "<unset>")
+        text = path.read_text()
+        old = json.loads(text).get("version", "<unset>")
         if not dry_run:
-            data["version"] = new_version
-            path.write_text(json.dumps(data, indent=2) + "\n")
+            # Edit only the version line so the manifest's formatting (inline
+            # arrays, non-ASCII characters) is left exactly as authored.
+            new_text, n = VERSION_LINE_RE.subn(rf'\g<1>{new_version}\g<2>', text, count=1)
+            if n != 1:
+                sys.exit(f"{path.relative_to(ROOT)}: no top-level \"version\" field to update")
+            json.loads(new_text)  # still valid JSON
+            path.write_text(new_text)
         updated.append(f"  {path.relative_to(ROOT)}  {old} → {new_version}")
     return updated
-
-
-def update_skill_md_files(new_version: str, *, dry_run: bool = False) -> list[str]:
-    updated, added = [], []
-    for skill_md in sorted(ROOT.glob("neo4j-*-skill/SKILL.md")):
-        text = skill_md.read_text()
-
-        # Frontmatter is between first --- and second ---
-        lines = text.splitlines(keepends=True)
-        if not lines or lines[0].strip() != "---":
-            continue  # no frontmatter, skip
-
-        # Find end of frontmatter block
-        fm_end_idx = None
-        for i, line in enumerate(lines[1:], start=1):
-            if line.strip() == "---":
-                fm_end_idx = i
-                break
-        if fm_end_idx is None:
-            continue
-
-        fm_block = "".join(lines[1:fm_end_idx])
-        rel = skill_md.relative_to(ROOT)
-
-        if FM_VERSION_RE.search(fm_block):
-            # Replace existing version
-            new_fm = FM_VERSION_RE.sub(rf"\g<1>{new_version}", fm_block)
-            if new_fm != fm_block:
-                if not dry_run:
-                    lines[1:fm_end_idx] = list(new_fm)
-                    skill_md.write_text("".join(lines))
-                updated.append(f"  {rel}")
-        else:
-            # Insert version: before the closing ---
-            if not dry_run:
-                insert_line = f"version: {new_version}\n"
-                lines.insert(fm_end_idx, insert_line)
-                skill_md.write_text("".join(lines))
-            added.append(f"  {rel}")
-
-    result = []
-    if updated:
-        result.append(f"Updated version in {len(updated)} SKILL.md file(s):")
-        result.extend(updated)
-    if added:
-        result.append(f"Added version to {len(added)} SKILL.md file(s):")
-        result.extend(added)
-    return result
 
 
 def check_plugin_json_sync() -> list[str]:
@@ -165,9 +125,6 @@ def main() -> None:
     for line in update_json_files(new_version, dry_run=dry_run):
         print(line)
     print()
-    for line in update_skill_md_files(new_version, dry_run=dry_run):
-        print(line)
-    print()
 
     if dry_run:
         print("[DRY RUN] No files written. Re-run without --dry-run to apply.")
@@ -192,8 +149,7 @@ def main() -> None:
     tag = f"v{new_version}"
     print("=" * 60)
     print("Lint passed. Review the diff, then run:\n")
-    print(f"  git add .claude-plugin/plugin.json .codex-plugin/plugin.json gemini-extension.json")
-    print(f"  git add neo4j-*-skill/SKILL.md")
+    print(f"  git add .claude-plugin/plugin.json .codex-plugin/plugin.json .antigravity-plugin/plugin.json plugin.json gemini-extension.json")
     print(f'  git commit -m "release: bump version to {tag}"')
     print(f"  git tag {tag}")
     print(f"  git push origin main")

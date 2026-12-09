@@ -1,6 +1,6 @@
 {
   "name": "neo4j-skills",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Agent skills for Neo4j — Cypher queries, graph modeling, drivers, imports, GraphRAG, GDS, vector indexes, Aura provisioning, and more.",
   "author": {
     "name": "Neo4j",
