@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "neo4j",
   "displayName": "Neo4j",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Agent skills for Neo4j graph database — write Cypher queries, design graph models, use drivers, run imports, build GraphRAG pipelines, run GDS algorithms, and manage Aura instances.",
   "logo": "assets/logo.png",
   "author": {
