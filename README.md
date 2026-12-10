@@ -101,7 +101,7 @@ Details and limits: [choose-engine.md](neo4j-getting-started-skill/references/ch
 | [`neo4j-cypher-skill`](./neo4j-cypher-skill) | Write, optimize, and debug Cypher queries. Covers CYPHER 25 syntax, query planning, indexes, and common patterns. |
 | [`neo4j-modeling-skill`](./neo4j-modeling-skill) | Design and review graph data models. Covers node/relationship patterns, property choices, and relational-to-graph migration. |
 | [`neo4j-query-tuning-skill`](./neo4j-query-tuning-skill) | Diagnose and fix slow Cypher: read EXPLAIN/PROFILE plans, spot bad operators, choose indexes, hints and runtimes. |
-| [`neo4j-ontology-skill`](./neo4j-ontology-skill) | Author and validate Neo4j Ontology Graph Specification v1 documents in YAML or JSON. Covers nodes, relationships, properties, data types, constraints, labels, and endpoint cardinality. |
+| [`neo4j-ontology-skill`](./neo4j-ontology-skill) | Author, upgrade, and validate Neo4j Ontology Graph Specification v2.0.0 documents in YAML or JSON. Covers nodes, relationships, properties, data types, constraints, labels, cardinality, canonical query tools, and data source mappings. |
 | [`neo4j-getting-started-skill`](./neo4j-getting-started-skill) | Zero-to-app walkthrough: provision → model → load → query. Use for first-time setup on Aura or Docker. |
 
 ### Importing Data

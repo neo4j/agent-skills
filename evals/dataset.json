@@ -82,7 +82,7 @@
     {
       "id": "ontology-author-customer-domain",
       "starting_prompt": "Author an ontology for my customer support domain with Customer, Ticket, and Agent nodes.",
-      "conversation_plan": "Agent should produce a Neo4j Ontology Graph Specification v1 document in YAML or JSON, defining nodes and relationships with properties, data types, key/unique constraints, labels, and endpoint cardinality.",
+      "conversation_plan": "Agent should produce a Neo4j Ontology Graph Specification v2.0.0 document in YAML or JSON, defining nodes and relationships with properties, data types, key/unique constraints, labels, and endpoint cardinality.",
       "expected_skills": ["neo4j-ontology-skill"],
       "expected_patterns": ["ontology", "properties", "constraints"],
       "kind": "skill-routing"
@@ -90,7 +90,7 @@
     {
       "id": "ontology-validate-document",
       "starting_prompt": "Here is my ontology YAML. Check it against the ontology graph spec and fix any errors.",
-      "conversation_plan": "Agent should validate the document against the Ontology Graph Specification v1 schema, report each violation, and produce a corrected document.",
+      "conversation_plan": "Agent should validate the document against the Ontology Graph Specification v2.0.0 schema and format rules, report each violation, and produce a corrected document.",
       "expected_skills": ["neo4j-ontology-skill"],
       "expected_patterns": ["schema", "validation"],
       "kind": "skill-routing"

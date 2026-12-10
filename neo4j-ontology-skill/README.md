@@ -1,33 +1,33 @@
 # neo4j-ontology-skill
 
-Authors and validates **Neo4j Ontology Graph Specification** documents in YAML and JSON: defining nodes and relationships, properties with Neo4jType tokens, constraints (key/unique/must_exist), labels, endpoint cardinality, and extensions. Every document is validated against the live-resolved spec schema via the bundled `scripts/validate.py`.
+Authors, upgrades, and validates **Neo4j Ontology Graph Specification v2.0.0** documents in YAML and JSON: nodes, relationships, properties with `Neo4jType` tokens, constraints, labels, endpoint cardinality, indexes, canonical query `tools`, and data source tables/mappings. Validates every document against the live-resolved JSON Schema and format rules via `scripts/validate.py`.
 
 ## Topics covered
 
-**Format structure** — required root fields (`schema`, `id`, `version`), `nodes`/`relationships` maps keyed by local ids, label shorthand vs full `labels` object
+**Format structure (v2.0.0)** — required root fields (`schema`, `id`, `version`), `nodes`/`relationships` maps keyed by stable ids, property keys as database names (`Property.name` removed), label shorthand vs full `labels` object
 
-**Property types** — Neo4jType tokens exactly (`STRING`, `INTEGER`, `FLOAT`, `BOOLEAN`, temporal tokens with spaces like `ZONED DATETIME`, `POINT`, `UUID`), `LIST<…>`, `VECTOR<…>` with `dimension` on the property
+**Property types & rules** — exact `Neo4jType` tokens (`STRING`, `INTEGER`, `FLOAT`, `BOOLEAN`, spaced temporals like `ZONED DATETIME`, `POINT`, `UUID`, `LIST<…>`, `VECTOR<…>` + `dimension`), `aliases`, `pattern` vs `one_of`
 
-**Constraints** — property flags (`key`, `unique`, `must_exist` — snake_case) and object form (`type` ∈ EXISTS/KEY/PROPERTY_TYPE/UNIQUE) for composite/named constraints
+**Constraints & indexes** — property flags (`key`, `unique`, `must_exist`) vs longhand `constraints` map (`EXISTS`/`KEY`/`PROPERTY_TYPE`/`UNIQUE`), node/relationship indexes with `FULLTEXT`/`POINT`/`VECTOR` options, unique database naming
 
 **Endpoint cardinality** — `count` exact or `min_count`/`max_count` ranged on relationship `from`/`to`
 
-**Extensions** — fixed `extensions` shape per element (node `indexes`/`display`/`custom`, relationship `indexes`/`custom`, root `data_source_tables`/`data_source_mappings`/`custom`), free-form data under `custom` only
+**Tools (v2.0.0)** — `extensions.tools` on model, node, and relationship (`CANONICAL_READ_QUERY` / `CANONICAL_WRITE_QUERY`, MCP-compatible ids, typed `$param` inputs)
 
-**Validation workflow** — `uv run scripts/validate.py <document>` with exit-code semantics and mandatory re-validation
+**Data source tables & mappings (v2.0.0)** — `data_source_tables` and `data_source_mappings` with `identifying_properties` / `identifying_columns` and `from_node_identifier` / `to_node_identifier`
 
-**Both YAML and JSON** — equivalent documents in either syntax, YAML default
+**Upgrading 1.x → 2.0.0** — step-by-step migration from 1.0.0/1.1.0/1.2.0 to 2.0.0 plus library support (JVM, JS/TS, Go `/v2`, Rust)
+
+**Validation workflow** — `uv run scripts/validate.py <document>` checking JSON Schema Draft 2020-12 and beyond-schema format rules
 
 ## Not covered
 
-- Cypher, or loading/applying an ontology into a database → `neo4j-cypher-skill`
+- Cypher authoring, or loading/applying an ontology into a database → `neo4j-cypher-skill`
 - Generic graph data modeling advice (node vs property vs label, anti-patterns, supernodes) → `neo4j-modeling-skill`
 
 ## Schema resolution
 
-`scripts/validate.py` resolves the schema live from published sources, in order: `--schema <path-or-url>` (explicit, no fallback) → the document's own `schema` field when it is a URL → the ONT-31 published URLs (`https://neo4j.com/docs/ontology-graph-spec/<version>/schema.json`, immutable per version; `.../current/schema.json`, moving alias) → fallback `https://raw.githubusercontent.com/neo4j/ontology-graph-spec/main/ontology-graph-spec.schema.json` when the published host is unreachable.
-
-A document's `schema` field names the published versioned URL of the version being authored — older versions validate against their published schema.
+`scripts/validate.py` resolves the schema live in order: `--schema <path-or-url>` (explicit, no fallback) → document's `schema` URL (`https://neo4j.com/docs/ontology-graph-spec/<version>/schema.json`) → moving alias `.../current/schema.json` (`2.0.0`) → fallback `https://raw.githubusercontent.com/neo4j/ontology-graph-spec/main/ontology-graph-spec.schema.json` when the published host is unreachable.
 
 ## Reference files
 
@@ -35,9 +35,9 @@ Loaded on demand — not bundled into the main skill context:
 
 | File | Contents |
 |---|---|
-| [`SKILL.md`](SKILL.md) | Operational playbook: authoring workflow, core facts, minimal example, checklist |
-| [`references/format-reference.md`](references/format-reference.md) | Full field reference, data-type grammar, constraint objects, extension shapes, gotchas, YAML+JSON examples |
-| [`scripts/validate.py`](scripts/validate.py) | PEP 723 validator (runs via `uv`); fetches the schema live and validates a document against it |
+| [`SKILL.md`](SKILL.md) | Operational playbook: authoring workflow, v2.0.0 core facts, 1.x → 2.0.0 upgrade steps, minimal example, checklist |
+| [`references/format-reference.md`](references/format-reference.md) | Full v2.0.0 field reference, `Neo4jType` tokens, constraints, indexes, tools, mappings, semantic rules, upgrade diffs, libraries, YAML+JSON examples |
+| [`scripts/validate.py`](scripts/validate.py) | PEP 723 validator (runs via `uv`); fetches schema live and validates JSON Schema + format rules |
 
 ## Install
 
