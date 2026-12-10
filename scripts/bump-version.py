@@ -12,7 +12,6 @@ Updates:
   - .claude-plugin/plugin.json
   - .codex-plugin/plugin.json
   - .antigravity-plugin/plugin.json
-  - plugin.json (Kiro)
   - gemini-extension.json
 
 Per-skill `version:` fields in SKILL.md are NOT touched: each skill is
@@ -36,7 +35,6 @@ VERSION_FILES = [
     ROOT / ".codex-plugin" / "plugin.json",
     ROOT / "gemini-extension.json",
     ROOT / ".antigravity-plugin" / "plugin.json",
-    ROOT / "plugin.json",  # Kiro power (Agent Plugins format)
 ]
 
 VERSION_LINE_RE = re.compile(r'^(\s*"version":\s*")[^"]*(")', re.MULTILINE)
@@ -149,7 +147,7 @@ def main() -> None:
     tag = f"v{new_version}"
     print("=" * 60)
     print("Lint passed. Review the diff, then run:\n")
-    print(f"  git add .claude-plugin/plugin.json .codex-plugin/plugin.json .antigravity-plugin/plugin.json plugin.json gemini-extension.json")
+    print(f"  git add .claude-plugin/plugin.json .codex-plugin/plugin.json .antigravity-plugin/plugin.json gemini-extension.json")
     print(f'  git commit -m "release: bump version to {tag}"')
     print(f"  git tag {tag}")
     print(f"  git push origin main")
