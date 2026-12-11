@@ -2,7 +2,9 @@
 
 # neo4j-aura-provisioning-skill
 
-Guides agents through programmatic provisioning of Neo4j Aura instances: aura-cli, Aura REST API, instance lifecycle management, and CI/CD credential handling.
+Guides agents through Neo4j Aura setup and instance management with `neo4j-cli`: import credential files, select a workspace, choose a supported Free or paid configuration, and verify database access. Read this skill before importing credentials or managing Aura resources—not only after provisioning.
+
+Covers existing-database access without an Aura API credential, approval and retry boundaries, and asynchronous lifecycle operations. Direct REST/Python automation is an opt-in [reference](references/rest-provisioning.md); Terraform users are directed to the current provider documentation. Database imports and application development are handed to their relevant skills.
 
 **Install:**
 ```bash
