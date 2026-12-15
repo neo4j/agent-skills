@@ -101,6 +101,7 @@ Details and limits: [choose-engine.md](neo4j-getting-started-skill/references/ch
 | [`neo4j-migration-skill`](./neo4j-migration-skill) | Upgrade drivers and Cypher from 4.x/5.x to 2025.x. Covers API changes, deprecated functions, and Cypher 25 syntax. |
 | [`neo4j-kafka-skill`](./neo4j-kafka-skill) | Stream between Kafka and Neo4j with the Neo4j Connector for Kafka (sink and CDC source) and the native CDC API. |
 | [`neo4j-spark-skill`](./neo4j-spark-skill) | Read and write Neo4j from Apache Spark and Databricks with the Neo4j Connector for Apache Spark. |
+| [`neo4j-aws-glue-skill`](./neo4j-aws-glue-skill) | Import to and export from Neo4j in AWS Glue Visual ETL with the Neo4j Connector for AWS Glue. |
 
 ### AI & Search
 

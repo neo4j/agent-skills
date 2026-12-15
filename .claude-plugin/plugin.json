@@ -14,6 +14,7 @@
     "./neo4j-aura-agent-skill",
     "./neo4j-aura-graph-analytics-skill",
     "./neo4j-aura-provisioning-skill",
+    "./neo4j-aws-glue-skill",
     "./neo4j-cli-tools-skill",
     "./neo4j-cypher-skill",
     "./neo4j-document-import-skill",

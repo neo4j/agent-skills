@@ -58,7 +58,8 @@
         "neo4j-import-skill",
         "neo4j-document-import-skill",
         "neo4j-kafka-skill",
-        "neo4j-spark-skill"
+        "neo4j-spark-skill",
+        "neo4j-aws-glue-skill"
       ]
     },
     {

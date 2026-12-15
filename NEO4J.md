@@ -48,6 +48,7 @@ Configure via environment variables or agent plugin settings:
 | `neo4j-security-skill` | Users, roles, privileges and access control |
 | `neo4j-kafka-skill` | Kafka connector (sink, CDC source) and native CDC |
 | `neo4j-spark-skill` | Spark / Databricks connector |
+| `neo4j-aws-glue-skill` | AWS Glue connector (Visual ETL, JDBC) |
 | `neo4j-nvl-skill` | Graph visualization in the browser (NVL) |
 
 ## Quick start
