@@ -33,6 +33,8 @@ Verify installation with `agy plugin list` (or `/plugin list` inside an interact
 
 In the **Antigravity app** or **IDE**, open the **Customizations** tab in the sidebar and install **Neo4j** from the **Marketplace**, or clone this repository into `~/.gemini/config/plugins/neo4j-skills` (global) or `.agents/plugins/neo4j-skills` (workspace).
 
+To connect the bundled MCP server, set **`NEO4J_MCP_URL`** in the plugin's settings to your remote Neo4j MCP service URL (e.g. `https://<instance-id>.mcp-instances.neo4j.io`). Authentication is handled via OAuth tool auth — no username or password is required.
+
 If you are migrating from Gemini CLI, import existing Gemini extensions automatically:
 
 ```bash
