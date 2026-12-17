@@ -22,6 +22,9 @@ Source: [neo4j.com/docs/kafka/current/](https://neo4j.com/docs/kafka/current/)
 | `neo4j.pool.max-connection-lifetime` | DURATION | `1h` | Max connection lifetime |
 | `neo4j.batch-size` | INT | `1000` | Messages per write batch |
 | `neo4j.batch-timeout` | DURATION | `0s` | Max wait to fill batch (0=no wait) |
+| `neo4j.max-batched-queries` | INT | `50` | Max subqueries per batch (native batching strategy) |
+
+Batching strategy: APOC Core (`apoc.cypher.doIt`) when available, otherwise native subqueries capped by `neo4j.max-batched-queries`.
 
 ## Cypher Strategy Properties
 
@@ -31,20 +34,28 @@ Source: [neo4j.com/docs/kafka/current/](https://neo4j.com/docs/kafka/current/)
 | `neo4j.cypher.bind-value-as` | STRING | `__value` | Variable name for message value |
 | `neo4j.cypher.bind-key-as` | STRING | `""` | Variable name for message key (empty=disabled) |
 | `neo4j.cypher.bind-header-as` | STRING | `""` | Variable name for message headers |
-| `neo4j.cypher.bind-value-as-event` | BOOLEAN | `false` | Legacy compat flag (pre-5.1 behavior) |
+| `neo4j.cypher.bind-timestamp-as` | STRING | `__timestamp` | Variable name for message timestamp |
+| `neo4j.cypher.bind-value-as-event` | BOOLEAN | `true` | Also bind legacy `event` variable (same value as `__value`, pre-5.1 compat). Set `false` to drop it |
 
-Query is auto-wrapped: `UNWIND $events AS <bind-value-as>` — query body uses the bound variable.
+Query is wrapped per batch — effective form: `UNWIND $events AS message WITH message.value AS __value, message.key AS __key, message.header AS __header, message.timestamp AS __timestamp <your query>`. Write the query for a single message; never reference `$events` yourself.
 
 ## Pattern Strategy Properties
 
 | Property | Type | Default | Description |
 |---|---|---|---|
-| `neo4j.pattern.topic.<TOPIC>` | STRING | — | Pattern expression for named topic |
+| `neo4j.pattern.topic.<TOPIC>` | STRING | — | Pattern expression for named topic (one pattern per topic) |
+| `neo4j.pattern.bind-value-as` | STRING | `__value` | Variable name for message value |
+| `neo4j.pattern.bind-key-as` | STRING | `__key` | Variable name for message key |
+| `neo4j.pattern.bind-header-as` | STRING | `__header` | Variable name for message headers |
+| `neo4j.pattern.bind-timestamp-as` | STRING | `__timestamp` | Variable name for message timestamp |
+| `neo4j.pattern.merge-node-properties` | BOOLEAN | `false` | `true`: merge mapped properties into existing node (`SET +=`); default replaces (`SET =`) |
+| `neo4j.pattern.merge-relationship-properties` | BOOLEAN | `false` | Same, for the relationship (relationship patterns) |
 
 Pattern syntax:
-- Node: `(:Label{!keyProp, otherProp: field.path})`
-- Relationship: `(:Label{!id})-[:TYPE{prop}]->(:Label{!id})`
-- `!prop` = MERGE key; `*` = all fields; `-prop` = exclude; `prop: path` = map from nested field
+- Node: `(:Label{!keyProp, otherProp: field.path})` — at least one `!keyProp` required
+- Relationship: `(:Label{!id})-[:TYPE{prop}]->(:Label{!id})` — optional `!key` on the relationship (real `RELATIONSHIP KEY` constraint only on Enterprise 5.7+/Aura)
+- `!prop` = MERGE key; `*` = all fields; `-prop` = exclude (no mixing with inclusions); `prop: path` = map from nested field; explicit refs `__key.x`, `__value.x`, `__header.x`, `__timestamp`
+- Tombstone (`value: null`) → detach delete of the node matched by key properties from the message key
 
 ## CDC Sink Strategy Properties
 
@@ -54,6 +65,9 @@ Pattern syntax:
 | `neo4j.cdc.source-id.topics` | STRING | — | Topics for CDC source-id sub-strategy |
 | `neo4j.cdc.source-id.label-name` | STRING | `SourceEvent` | Label added to merged nodes |
 | `neo4j.cdc.source-id.property-name` | STRING | `sourceId` | Property storing source elementId |
+| `neo4j.cdc.strict-mode` | BOOLEAN | `false` | 6.1+: fail on unappliable events instead of absorbing them (creates→merges, missing-entity ops ignored). Requires `neo4j.eos-offset-label`. Failures are retried by Kafka Connect, not DLQ'd |
+
+Requirements: events from a matching source connector version (or legacy Streams plugin), schema-capable value converter. Schema sub-strategy: create the source's key constraints on the target for uniqueness guarantees and index-backed lookups.
 
 ## CUD Strategy Properties
 
@@ -76,6 +90,7 @@ CUD messages: `type` (`node` | `relationship`) and `op` (`create` | `update` | `
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `neo4j.eos-offset-label` | STRING | — | Label for offset tracking node (enables EOS when set) |
+| `neo4j.eos-offset-auto-constraint` | BOOLEAN | `false` | 6.x only: create the offset constraint at task start (connector user needs privileges) |
 
 Required constraint before enabling:
 ```cypher
