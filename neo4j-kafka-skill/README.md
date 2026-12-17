@@ -29,8 +29,8 @@ Configure and operate the **Neo4j Connector for Kafka** (sink and source) and th
 ## Install
 
 ```bash
-# Self-managed Kafka Connect — pin a version from Confluent Hub
-confluent-hub install neo4j/kafka-connect-neo4j:5.6.0
+# Self-managed Kafka Connect — install from Confluent Hub
+confluent-hub install neo4j/kafka-connect-neo4j:latest
 
 # Or download a versioned release asset directly (no unversioned "latest" archive)
 VERSION=6.1.0  # check https://github.com/neo4j/neo4j-kafka-connector/releases
