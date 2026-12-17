@@ -4,7 +4,7 @@ description: Build, upgrade, or document graph-native agent memory with neo4j-ag
   Use for MemoryClient, MemorySettings, Bolt vs NAMS, session distillation, hybrid context retrieval, POLE+O ontologies,
   reasoning traces, context graphs, the memory MCP server, and framework integrations such as LangChain and Pydantic AI.
   Does NOT handle GraphRAG pipelines — use neo4j-graphrag-skill.
-version: 1.0.12
+version: 1.1.0
 ---
 
 # neo4j-agent-memory
