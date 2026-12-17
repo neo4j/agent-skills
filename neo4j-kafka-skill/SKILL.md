@@ -86,7 +86,7 @@ The connector batches messages and wraps the query — effective form (APOC batc
 ```cypher
 UNWIND $events AS message
 WITH message.value AS __value, message.key AS __key, message.header AS __header, message.timestamp AS __timestamp
-<your query>   -- runs once per message
+<your query>   // runs once per message
 ```
 
 Never reference `$events` yourself — write the query for a **single** message using the bound aliases. Batching: APOC Core strategy (`apoc.cypher.doIt`) is preferred when APOC is installed, otherwise the native strategy builds one statement with subqueries, capped by `neo4j.max-batched-queries` (default 50).
