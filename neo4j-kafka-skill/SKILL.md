@@ -2,14 +2,15 @@
 name: neo4j-kafka-skill
 description: Configure and operate the Neo4j Connector for Kafka (sink + source) and the
   native Neo4j CDC API. Covers Cypher/Pattern/CUD sink strategies, CDC-based and query-based
-  source, exactly-once semantics, DLQ error handling, Confluent Cloud managed connector,
+  source, exactly-once semantics, DLQ error handling, CDC sink strict mode (6.1+),
+  Confluent Cloud managed connector,
   schema registry (Avro/JSON), and native db.cdc.query cursor-loop patterns (Neo4j 5.17+
   Enterprise/Aura BC/VDC). Use when streaming Kafka events into Neo4j, streaming Neo4j
   changes to Kafka, or querying Neo4j change events without Kafka. Does NOT handle Cypher
   query authoring — use neo4j-cypher-skill. Does NOT handle bulk CSV/file import — use
   neo4j-import-skill. Does NOT handle GDS algorithms — use neo4j-gds-skill.
 allowed-tools: Bash WebFetch
-version: 1.0.5
+version: 1.1.0
 ---
 
 # Neo4j Kafka Skill
@@ -50,11 +51,11 @@ version: 1.0.5
 
 - Neo4j Connector for Kafka ≥ 5.5.2 (download versioned assets from [GitHub releases](https://github.com/neo4j/neo4j-kafka-connector/releases) or Confluent Hub; no unversioned "latest" archive) — 5.5.2 processes incoming messages per partition instead of per topic; 5.5.1 forces static labels in generated queries
 - Kafka Connect ≥ 3.x or Confluent Platform ≥ 7.x (5.x connector)
-- For CDC source: Neo4j 5.13+ Enterprise Edition, AuraDB Business Critical, or AuraDB VDC, with CDC enabled (off by default — see Native CDC API)
+- For CDC source: Neo4j 5.13+ Enterprise Edition, Aura Business Critical, or AuraDB VDC, with CDC enabled (off by default — see Native CDC API)
 - For CDC sink strategies and query source: any Neo4j edition — CDC sink only reads CDC events from Kafka; target needs no CDC
 - Java 11+ (5.x connector)
 
-**Connector 6.0** (6.0.0 released 2026-10-15; docs `current` = 6.0): needs Kafka Connect 4.3.0+ (Confluent Platform/Cloud 8.3+) and Java 17+. Sink task fails to start when the EOS offset constraint is missing; `neo4j.eos-offset-auto-constraint=true` creates it. Check [6.0 release notes](https://github.com/neo4j/neo4j-kafka-connector/releases) before upgrading. Stay on 5.x (≥ 5.5.2) for older Connect/Java.
+**Connector 6.x** (6.1 is current; docs `current` = 6.1): needs Kafka Connect 4.4.0+ (Confluent Platform/Cloud 8.4+) and Java 17+. With `neo4j.eos-offset-label` set, the sink task fails to start when the offset constraint is missing; `neo4j.eos-offset-auto-constraint=true` (6.x only, default `false`) creates it at task start — the connector user needs constraint-creation privileges. 6.1 adds CDC sink strict mode (`neo4j.cdc.strict-mode`). Check [release notes](https://github.com/neo4j/neo4j-kafka-connector/releases) before upgrading. Stay on 5.x (≥ 5.5.2) for older Connect/Java.
 
 ---
 
@@ -80,7 +81,15 @@ Never hardcode passwords — use Kafka Connect secrets provider (`${file:...}` o
 
 ### Strategy 1 — Cypher
 
-Connector auto-prepends `UNWIND $events AS __value` — write query using `__value`:
+The connector batches messages and wraps the query — effective form (APOC batching; native batching embeds it in `CALL` subqueries):
+
+```cypher
+UNWIND $events AS message
+WITH message.value AS __value, message.key AS __key, message.header AS __header, message.timestamp AS __timestamp
+<your query>   // runs once per message
+```
+
+Never reference `$events` yourself — write the query for a **single** message using the bound aliases. Batching: APOC Core strategy (`apoc.cypher.doIt`) is preferred when APOC is installed, otherwise the native strategy builds one statement with subqueries, capped by `neo4j.max-batched-queries` (default 50).
 
 ```json
 {
@@ -107,6 +116,10 @@ ON CREATE SET p.createdAt = datetime(), p += __value.properties
 ON MATCH  SET p.updatedAt = datetime(), p += __value.properties
 ```
 
+Notes:
+- The legacy `event` alias is also bound (same as `__value`) because `neo4j.cypher.bind-value-as-event` defaults to **true**. Set it to `false` to drop it.
+- `__timestamp` alias is configurable via `neo4j.cypher.bind-timestamp-as`; `__key`/`__header` only bind when `neo4j.cypher.bind-key-as`/`bind-header-as` are set.
+
 ### Strategy 2 — Pattern
 
 No Cypher needed — map message fields to graph via pattern syntax:
@@ -119,19 +132,30 @@ No Cypher needed — map message fields to graph via pattern syntax:
 }
 ```
 
-Pattern rules:
-- `!prop` = key property (used for MERGE)
-- `prop: field.path` = map from nested message field
-- `*` = map all message fields
+Pattern rul es:
+- `!prop` = key property (used for MERGE). At least one key property per node.
+- `prop: field.path` = map from nested message field (`city: address.city`)
+- `prop: __key.x` / `__value.x` / `__header.x` / `__timestamp` = map from message key/value/header/timestamp explicitly
+- `*` (or nothing) = map all message fields
 - `-prop` = exclude property (cannot mix with inclusions)
 
+Extra behavior:
+- **One pattern per topic** — a message maps to a single node or relationship path; use separate topics for more.
+- **Tombstones** (`value: null`) delete the node (detach delete). The message **key** must carry the pattern's key properties.
+- Relationship `!key` properties merge on the key, but a real `RELATIONSHIP KEY` constraint (guaranteeing uniqueness) exists only on Neo4j Enterprise 5.7+ / Aura — otherwise no uniqueness guarantee.
+- `neo4j.pattern.merge-node-properties` / `neo4j.pattern.merge-relationship-properties` (default `false`): `false` = mapped properties **replace** existing ones (`SET =`); `true` = merge into existing (`SET +=`), keeping properties not present in the message.
+
 ### Strategy 3 — CDC (mirror another Neo4j)
+
+Events must come from a **matching version** of the Neo4j source connector (or legacy Streams plugin) and use a schema-capable value converter. Both current CDC shape (`id`/`seq`/`txId`/`metadata`/`event`) and legacy Streams shape are accepted.
 
 ```json
 {
   "neo4j.cdc.schema.topics": "neo4j-cdc-events"
 }
 ```
+
+Schema sub-strategy merges on the source's key constraints (node key / relationship key / property uniqueness) — create the matching constraints on the target database first; without them writes still succeed but lose uniqueness guarantees and index-backed lookups.
 
 Or with source-id tracking (stores elementId as property):
 ```json
@@ -141,6 +165,8 @@ Or with source-id tracking (stores elementId as property):
   "neo4j.cdc.source-id.property-name": "sourceId"
 }
 ```
+
+**Strict mode** (connector 6.1+, `neo4j.cdc.strict-mode=true`): by default unappliable events are silently absorbed — creates of existing entities become merges, updates/deletes/relationships for missing entities are ignored — which can cause silent drift. Strict mode fails the task instead (error names topic, partition, offsets) and rolls back the whole batch including its offset node. Requires `neo4j.eos-offset-label` to be set, or the task fails to start. Strict-mode failures are **not** sent to the DLQ — Kafka Connect retries the batch. Duplicate-create detection needs a target constraint (e.g. uniqueness on the merge key).
 
 ### Exactly-Once Semantics (EOS)
 
@@ -161,9 +187,13 @@ REQUIRE (n.strategy, n.topic, n.partition) IS UNIQUE;
 Step 2 — Add to connector config:
 ```json
 {
-  "neo4j.eos-offset-label": "__KafkaOffset"
+  "neo4j.eos-offset-label": "__KafkaOffset",
+  // 6.x only — optional: let the connector create the constraint at task start
+  "neo4j.eos-offset-auto-constraint": "true"
 }
 ```
+
+The sink task fails to start when the constraint is missing (on 6.x also when `neo4j.cdc.strict-mode=true` but `neo4j.eos-offset-label` is unset).
 
 Without EOS: connector provides at-least-once — write idempotent Cypher (MERGE, not CREATE).
 
@@ -212,15 +242,31 @@ DLQ replication factor `3` (default) needs 3+ brokers. Single-broker dev cluster
 
 `neo4j.start-from` options: `NOW` | `EARLIEST` | `USER_PROVIDED` (custom cursor in `neo4j.start-from.value`). Used only on first run; ignored once Kafka Connect has a stored offset.
 
-Multiple patterns per topic — indexed 0, 1, 2...:
+**Two pattern config forms** (not combinable on the same topic — if one pattern needs the indexed form, define all that topic's patterns that way):
+
+List form — plain entity patterns, comma-separated (property include `+prop` / exclude `-prop` filters allowed, not mixed):
 ```json
 {
-  "neo4j.cdc.topic.all-changes.patterns.0.pattern": "(:Person)",
-  "neo4j.cdc.topic.all-changes.patterns.1.pattern": "(:Organization)"
+  "neo4j.cdc.topic.all-changes.patterns": "(:Person),(:Person)-[:KNOWS]->(:Person)"
 }
 ```
 
-Cursor warning: after DB restore from backup, CDC cursors are invalidated. `neo4j.start-from` alone does not help (stored offset wins) — also set `neo4j.ignore-stored-offset=true`, or recreate connector under a new name.
+Indexed form — needed once any pattern uses `operation`, `changesTo` or `metadata` selectors:
+```json
+{
+  "neo4j.cdc.topic.person-creates.patterns.0.pattern": "(:Person)",
+  "neo4j.cdc.topic.person-creates.patterns.0.operation": "create",
+  "neo4j.cdc.topic.person-creates.patterns.0.changesTo": "name,email",
+  "neo4j.cdc.topic.person-creates.patterns.0.metadata.txMetadata.source": "crm"
+}
+```
+`operation`: `create` | `update` | `delete` (case-insensitive). `changesTo` triggers on update/add/remove of the listed properties. `metadata.authenticatedUser` / `metadata.executingUser` / `metadata.txMetadata.<key>` filter on transaction metadata.
+
+Optional per-topic key strategy (e.g. `SKIP` to omit the Kafka message key): `neo4j.cdc.topic.<TOPIC>.key-strategy`.
+
+Delivery guarantees: the CDC source is the **preferred** source strategy (no schema changes needed, captures deletions, at-least-once plus exactly-once support via KIP-618 on Kafka Connect ≥ 3.3.0 — no duplicates on restart). Query-based source is at-least-once only.
+
+Cursor warning: after a DB restore from backup (self-managed) or snapshot restore / pause-resume (Aura), CDC change identifiers are invalidated. `neo4j.start-from` alone does not help (stored offset wins) — also set `neo4j.ignore-stored-offset=true`, or recreate the connector under a new name.
 
 ### Query-Based Source (legacy / any edition)
 
@@ -235,7 +281,9 @@ Cursor warning: after DB restore from backup, CDC cursors are invalidated. `neo4
 }
 ```
 
-`$lastCheck` is auto-injected by connector. `neo4j.query.streaming-property` must be returned by the query and should be indexed.
+`$lastCheck` is auto-injected by connector. `neo4j.query.streaming-property` must be returned by the query (default `timestamp`) and should be backed by an index or key constraint — otherwise polling degrades to full scans as data grows.
+
+`neo4j.payload-mode` (source, default `EXTENDED`): `EXTENDED` wraps each field in a type-tagged structure (verbose, forward-compatible with type changes); `COMPACT` emits plain fields (simple, breaks if a property changes type); `RAW_JSON_STRING` emits a raw JSON string (not supported with the CDC strategy). Query source provides **at-least-once** only — for exactly-once use the CDC source strategy. Deletions need soft-delete modeling (no transaction-log access).
 
 ---
 
@@ -442,7 +490,11 @@ Sink converter must match source — Avro sink cannot consume JSON schema source
 | Error | Cause | Fix |
 |---|---|---|
 | `Neo.DatabaseError.ChangeDataCapture.Disabled` / CDC not enabled | `txLogEnrichment` is `OFF` (default) / wrong tier | `ALTER DATABASE <db> SET OPTION txLogEnrichment "DIFF"` (Aura: Edit CDC Mode) or upgrade to EE/BC/VDC |
-| `Invalid cursor` after DB restore | Backup invalidates cursors | Set `neo4j.start-from` to `NOW`/`EARLIEST` **and** `neo4j.ignore-stored-offset=true` (or recreate connector under new name) |
+| `Invalid cursor` after DB restore | Backup (or Aura snapshot restore / pause-resume) invalidates cursors | Set `neo4j.start-from` to `NOW`/`EARLIEST` **and** `neo4j.ignore-stored-offset=true` (or recreate connector under new name) |
+| Sink task fails to start, EOS constraint missing | 6.x validates constraint at startup | Create the NODE KEY constraint first, or set `neo4j.eos-offset-auto-constraint=true` (6.x) |
+| Sink task fails to start with strict mode | `neo4j.cdc.strict-mode=true` requires `neo4j.eos-offset-label` (6.1+) | Set `neo4j.eos-offset-label` |
+| Target graph drifts from source (missing updates/deletes) | CDC sink default absorbs unappliable events (creates→merges, missing-entity ops ignored) | Enable `neo4j.cdc.strict-mode=true` (6.1+); note failures are retried, not DLQ'd |
+| CDC sink rejects events | Source/sink connector version mismatch or schema-less converter | Match connector versions; use schema-capable converters (Avro/JSON Schema/Protobuf) |
 | `Cannot merge node using null` | Key property missing in message | Validate message schema; add null check in Cypher |
 | Messages replayed after restart | No EOS configured | Add `neo4j.eos-offset-label` + NODE KEY constraint (Community: `IS UNIQUE`) |
 | Connector stops on bad message | `errors.tolerance=none` (default) | Set `errors.tolerance=all` + DLQ topic |
@@ -462,14 +514,16 @@ Sink converter must match source — Avro sink cannot consume JSON schema source
 
 ## Checklist
 
-- [ ] CDC availability confirmed (Neo4j 5.13+ EE / Aura BC / VDC) if using CDC source or `db.cdc.*` (5.17+)
+- [ ] CDC availability confirmed (Neo4j 5.13+ EE / Aura BC (Enterprise) / VDC) if using CDC source or `db.cdc.*` (5.17+)
 - [ ] CDC enabled: `txLogEnrichment` `DIFF`/`FULL` (self-managed) or Edit CDC Mode (Aura) — off by default
 - [ ] Uniqueness/NODE KEY constraints created before sink import (MERGE uses them)
-- [ ] EOS constraint created if using `neo4j.eos-offset-label`
+- [ ] EOS constraint created if using `neo4j.eos-offset-label` (or `neo4j.eos-offset-auto-constraint=true` on 6.x)
+- [ ] CDC sink strict mode considered (6.1+): decide absorb-vs-fail for unappliable events; remember failures are not DLQ'd
 - [ ] Credentials via secrets provider — not hardcoded in config
 - [ ] Cypher sink queries use MERGE (not CREATE) for idempotency
 - [ ] `errors.tolerance=all` + DLQ configured for production sink
 - [ ] Source: `neo4j.query.streaming-property` indexed
 - [ ] Schema registry converters match on both source and sink sides
-- [ ] After DB restore: CDC cursor reset (`neo4j.start-from` + `neo4j.ignore-stored-offset=true`)
+- [ ] CDC sink: source and sink connector versions match; schema-capable converter in use
+- [ ] After DB restore / Aura pause-resume: CDC cursor reset (`neo4j.start-from` + `neo4j.ignore-stored-offset=true`)
 - [ ] CDC cursor-loop: advance cursor only after successful processing

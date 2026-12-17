@@ -29,14 +29,16 @@ Configure and operate the **Neo4j Connector for Kafka** (sink and source) and th
 ## Install
 
 ```bash
-# Self-managed Kafka Connect — download JAR from Confluent Hub or neo4j.com
+# Self-managed Kafka Connect — install from Confluent Hub
 confluent-hub install neo4j/kafka-connect-neo4j:latest
 
 # Or download a versioned release asset directly (no unversioned "latest" archive)
-VERSION=5.6.0  # check https://github.com/neo4j/neo4j-kafka-connector/releases
+VERSION=6.1.0  # check https://github.com/neo4j/neo4j-kafka-connector/releases
 curl -fL "https://github.com/neo4j/neo4j-kafka-connector/releases/download/${VERSION}/neo4j-kafka-connect-neo4j-${VERSION}.zip" \
      -o "neo4j-kafka-connect-neo4j-${VERSION}.zip"
 ```
+
+6.x needs Kafka Connect 4.4.0+ (Confluent 8.4+) and Java 17+. 5.x (≥ 5.5.2) works on Kafka Connect 3.x / Java 11+.
 
 Confluent Cloud: Neo4j Sink is available as a fully managed connector — no JAR install required. Select from the Confluent Cloud connector catalog.
 

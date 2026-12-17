@@ -25,13 +25,12 @@ Returns cursor for the last committed transaction. Cursor is **exclusive** — d
 ```cypher
 CALL db.cdc.current() YIELD id RETURN id AS cursor;
 
-// txCommitTime (ZONED DATETIME) — commit time of that transaction [2026.06+, Cypher 25]
 CALL db.cdc.current() YIELD id, txCommitTime RETURN id AS cursor, txCommitTime;
 ```
 
 Use as starting point for "stream from now forward".
 
-`txCommitTime` column added [2026.06, Cypher 25] — timestamp of last committed transaction:
+`txCommitTime` (ZONED DATETIME) — commit time of that transaction — available since [2026.06, Cypher 25] — timestamp of last committed transaction:
 
 ```cypher
 CALL db.cdc.current() YIELD id, txCommitTime RETURN id AS cursor, txCommitTime;
@@ -301,18 +300,28 @@ RETURN id, event;
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `connector.class` | STRING | — | `org.neo4j.connectors.kafka.source.Neo4jConnector` |
-| `neo4j.source-strategy` | STRING | — | `CDC` or `QUERY` |
+| `neo4j.source-strategy` | STRING | `QUERY` | `CDC` or `QUERY` |
 | `neo4j.start-from` | STRING | `NOW` | `NOW` \| `EARLIEST` \| `USER_PROVIDED`. First run only; ignored when a stored offset exists |
 | `neo4j.start-from.value` | STRING | — | Custom cursor; required with `USER_PROVIDED` |
 | `neo4j.ignore-stored-offset` | BOOLEAN | `false` | Ignore stored offset (use after DB restore) |
+| `neo4j.payload-mode` | STRING | `EXTENDED` | `EXTENDED` (type-tagged, forward-compatible) \| `COMPACT` (plain fields) \| `RAW_JSON_STRING` (CDC strategy does not support it) |
 | `neo4j.cdc.poll-interval` | DURATION | `1s` | How often to check for new changes |
 | `neo4j.cdc.poll-duration` | DURATION | `5s` | Max duration per poll call |
-| `neo4j.cdc.topic.<T>.patterns.<N>.pattern` | STRING | — | Entity pattern for topic T, index N |
-| `neo4j.cdc.topic.<T>.patterns.<N>.operation` | STRING | — | `CREATE` \| `UPDATE` \| `DELETE` |
-| `neo4j.cdc.topic.<T>.patterns.<N>.changesTo` | STRING | — | Comma-separated property names |
-| `neo4j.cdc.topic.<T>.key-strategy` | STRING | — | Key generation for Kafka message key |
+| `neo4j.cdc.use-leader` | BOOLEAN | `false` | Route CDC polling to the cluster leader |
+| `neo4j.cdc.topic.<T>.patterns` | STRING | — | Comma-separated entity patterns, list form (`(:Person),(:Org)-[:WORKS_FOR]->(:Org)`); `+prop`/`-prop` include/exclude filters allowed |
+| `neo4j.cdc.topic.<T>.patterns.<N>.pattern` | STRING | — | Entity pattern for topic T, index N (indexed form — required when using operation/changesTo/metadata; not combinable with list form on the same topic) |
+| `neo4j.cdc.topic.<T>.patterns.<N>.operation` | STRING | — | `create` \| `update` \| `delete` (case-insensitive) |
+| `neo4j.cdc.topic.<T>.patterns.<N>.changesTo` | STRING | — | Comma-separated property names (triggers on update/add/remove) |
+| `neo4j.cdc.topic.<T>.patterns.<N>.metadata.authenticatedUser` | STRING | — | Filter on authenticated user |
+| `neo4j.cdc.topic.<T>.patterns.<N>.metadata.executingUser` | STRING | — | Filter on executing user (differs under impersonation) |
+| `neo4j.cdc.topic.<T>.patterns.<N>.metadata.txMetadata.<K>` | STRING | — | Filter on transaction metadata key K |
+| `neo4j.cdc.topic.<T>.key-strategy` | STRING | — | Key generation for Kafka message key (e.g. `SKIP`) |
 | `neo4j.query` | STRING | — | Cypher with `$lastCheck` param (QUERY strategy) |
-| `neo4j.query.streaming-property` | STRING | — | Return column used as cursor |
+| `neo4j.query.streaming-property` | STRING | `timestamp` | Return column used as cursor |
 | `neo4j.query.topic` | STRING | — | Target Kafka topic (QUERY strategy) |
 | `neo4j.query.poll-interval` | DURATION | `1s` | Poll frequency (QUERY strategy) |
 | `neo4j.query.poll-duration` | DURATION | `5s` | Poll duration (QUERY strategy) |
+| `neo4j.query.timeout` | DURATION | — | Query timeout (QUERY strategy) |
+| `neo4j.query.force-maps-as-struct` | BOOLEAN | `true` | Emit maps as Connect STRUCT (vs MAP) (QUERY strategy) |
+
+Delivery: CDC source supports exactly-once via KIP-618 (Kafka Connect 3.3.0+, automatic). QUERY source is at-least-once only.
