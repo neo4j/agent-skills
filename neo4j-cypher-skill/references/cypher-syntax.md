@@ -298,7 +298,7 @@ RETURN n.name, n.value
 | `n IS [NOT] LABELED Label` | `n:Label` / `NOT n:Label` |
 | `FILTER` | `WHERE` |
 | `LET x = expr` | `WITH expr AS x` |
-| GQL function aliases `[2026.02]`: `ceiling`, `ln`, `local_time`, `local_datetime`, `zoned_time`, `zoned_datetime`, `duration_between`, `path_length`, `collect_list`, `percentile_cont`, `percentile_disc`, `stdev_samp`, `stdev_pop` | `ceil`, `log`, `localtime`, `localdatetime`, `time`, `datetime`, `duration.between`, `length`, `collect`, `percentileCont`, `percentileDisc`, `stDev`, `stDevP` |
+| GQL function aliases `[2026.02]`: `ceiling`, `ln`, `local_time`, `local_datetime`, `zoned_time`, `zoned_datetime`, `duration_between`, `path_length`, `collect_list`, `percentile_cont`, `percentile_disc`, `stdDev_samp`, `stdDev_pop` `[2026.12]` (replace misnamed `stdev_samp`, `stdev_pop`, deprecated 2026.12) | `ceil`, `log`, `localtime`, `localdatetime`, `time`, `datetime`, `duration.between`, `length`, `collect`, `percentileCont`, `percentileDisc`, `stDev`, `stDevP` |
 
 ---
 
@@ -775,6 +775,42 @@ CYPHER 25 CALL db.index.fulltext.queryNodes('entity', $query) YIELD node, score 
 ```
 
 SEARCH syntax: binding variable only (not `(c)`); `LIMIT` inside parens; `SCORE AS` after closing paren. Node index needs node binding variable; relationship index needs relationship variable. Fulltext and vector scores not comparable — rank each source separately.
+
+| Version | Enclosing `MATCH` + `WHERE` | Allowed pattern |
+|---|---|---|
+| ≤ 2026.11 | Applied after search → can return fewer than `LIMIT` rows | One bound variable, max one hop, no predicates on other elements |
+| 2026.12+ | Applied before search | Multi-hop, multiple variables, comma-separated parts; not `ANY`, `ANY SHORTEST`, `ALL SHORTEST`, `SHORTEST k`, `TRAIL` |
+
+```cypher
+// [2026.12] only employees reviewed by a manager are searched
+CYPHER 25
+MATCH (:Manager)-[:REVIEWED]->(node:Employee)
+SEARCH node IN (FULLTEXT INDEX namesAndTeams FOR $query LIMIT 5)
+SCORE AS score
+RETURN node.name, score
+```
+
+---
+
+## Path Construction and Concatenation [2026.12, CYPHER 25]
+
+```cypher
+CYPHER 25
+MATCH (a:Person {name: $name})-[r1:LIVES_IN]->(c:City)-[r2:IS_IN]->(co:Country)
+RETURN PATH [a, r1, c, r2, co] AS path
+
+CYPHER 25
+MATCH p1 = (:Person {name: $name})-[:LIVES_IN]->(c:City)
+MATCH p2 = (c)-[:IS_IN]->(:Country)
+RETURN p1 || p2 AS path          // chainable; `+` not supported for PATH
+```
+
+| Case | Result |
+|---|---|
+| `PATH [...]` elements | Alternate node/rel, start + end with node, min 3 (`PATH [n]` rejected) |
+| `null` element in `PATH [...]`, or elements do not connect | Error `22G0Z` malformed path |
+| `null` operand of `\|\|` | `null` |
+| Last node of `p1` ≠ first node of `p2` | Error `22G0Z` |
 
 ---
 

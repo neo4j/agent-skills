@@ -65,6 +65,19 @@ RETURN count(n), avg(n.sentiment)
 
 Parallel runtime is Enterprise Edition and non-Free Aura only. Community falls back to slotted (notification `01N40`), so no gain there; AuraDB Free rejects it. Confirm with EXPLAIN — header must show `Runtime PARALLEL`. Only for large analytical scans; adds overhead for OLTP short-hop lookups.
 
+Write-back from parallel reads [2026.12] — writes only inside `CALL {...} IN [CONCURRENT] TRANSACTIONS`; any other write errors. Before 2026.12: read-only. No gain for `LOAD CSV` imports (write-bound).
+```cypher
+CYPHER 25 runtime=parallel
+MATCH (p:Person)-[:ACTED_IN]->(m:Movie)-[:RELEASED_IN]->(y:Year)
+WITH p, y, count(m) AS movies
+CALL (p, y, movies) {
+  MERGE (p)-[r:ACTIVE_IN]->(y)
+  SET r.movies = movies
+} IN CONCURRENT TRANSACTIONS
+  DISJOINT BY (p.tmdbId, y.year)
+  ON ERROR RETRY THEN CONTINUE
+```
+
 ## Eager Operator
 
 `Eager` materializes entire intermediate result in memory. Blocks streaming; causes heap pressure at scale.

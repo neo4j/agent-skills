@@ -11,7 +11,9 @@ the [InteractiveNvlWrapper](../variables/InteractiveNvlWrapper.md) component.
 
 Each key enables the interaction handler that owns it: a function enables the handler and is
 called.
-`true` enables it without a callback and `false` destroys the handler (and all its other callbacks).
+`true` enables it without registering a new callback and `false` destroys the handler (and all its other callbacks).
+On the first render, omitted keys are off. On later renders, omitted keys leave the previous callback and
+handler registration unchanged; use `false` to disable a key explicitly.
 
 ## Remarks
 

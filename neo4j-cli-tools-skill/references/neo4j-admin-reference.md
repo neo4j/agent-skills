@@ -91,6 +91,13 @@ neo4j-admin server license --accept-commercial
 neo4j-admin server license --accept-evaluation
 ```
 
+License keys [2026.12] — add via Cypher as admin, or place `*.license` file in `server.directories.licenses` (default `$NEO4J_HOME/licenses`):
+```cypher
+CYPHER 25 CALL dbms.license.add($key);
+CYPHER 25 CALL dbms.license.status();
+CYPHER 25 CALL dbms.license.remove($licenseId);
+```
+
 ### database
 
 #### backup
@@ -110,6 +117,9 @@ neo4j-admin database backup --to-path=/backups/$(date +%Y%m%d) neo4j
 - `--type=<type>` - Backup type: `FULL`, `DIFF` or `AUTO` (default `AUTO`)
 - `--keep-failed` - Keep failed backup attempts
 - `--verbose` - Print detailed progress
+- `--parallel-download[=true|false]` - Default `true` [2026.12]; earlier `false`
+- `--remote-address-resolution[=true|false]` - Default `true` [2026.12]; earlier `false`
+- `--skip-backup-chain-validation[=true|false]` - Let a differential backup build on latest backup even if chain is incomplete (chain split across locations, replica seeding) [2026.12]; default validates: `AUTO` since 2026.11, `DIFF` since 2026.12
 - `--split-archive-part-size=<size>` - Split the backup artifact into multiple parts of this size [2026.09]; config default `server.split_archive.part_size`
 - `--skip-empty-diffs[=true|false]` - Differential backup with no new transactions produces no artifact [2026.08]; requires `--include-metadata=none`; default `false`
 

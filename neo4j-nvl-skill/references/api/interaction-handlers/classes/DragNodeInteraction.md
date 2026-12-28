@@ -6,6 +6,14 @@ Interaction handler for dragging nodes,
 which is achieved by clicking and moving the node.
 When multiple nodes are selected, they are all dragged.
 
+## Remarks
+
+Dragging pins: on every mouse move the handler calls NVL.setNodePositions with
+`pinned: true` for each node it moves, and nothing releases the pin. A dragged node therefore stays
+where it was dropped and the layout no longer moves it. To let dragged nodes rejoin a force-directed
+layout, release them in the `onDragEnd` callback: call NVL.unPinNode with the ids of the nodes,
+then `nvl.setNodePositions(nvl.getNodePositions(), true)` to wake up the settled layout.
+
 For examples, head to the [Drag Node Interaction documentation page](https://neo4j.com/docs/nvl/current/interaction-handlers/#_dragnodeinteraction).
 
 ## Extends

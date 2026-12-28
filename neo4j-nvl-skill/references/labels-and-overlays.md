@@ -41,7 +41,18 @@ Options when you need text and WebGL:
 
 - Each node with `html` keeps about two DOM elements alive; 3,825 nodes gave ~7,700 elements and idle FPS fell from ~60 to ~50. *runtime*
 - Any `html` overlay disables the GPU position fast path, because positions must be read back to the CPU each frame. *source*
-- Relationship HTML captions are hidden with the WebGL renderer. *source*
+
+## Relationship `html`
+
+`html: { caption?, start?, end? }` on a relationship takes up to three `HTMLElement`s. Experimental. *types, source*
+
+- `caption` is placed over the relationship caption; `captionSize` and `captionAlign` affect its position and height. It replaces the deprecated `captionHtml`, and wins if both are set. *types, source*
+- `start` is anchored next to the source node and `end` behind the arrowhead, for example to show a cardinality. *types, source*
+- NVL grows `start` / `end` from their own end towards the middle of the relationship and flips them together with the caption, so all three read in the same direction and you do not handle the direction of the relationship yourself. Their containers are sized to the content. Use symmetric padding for spacing, as the side facing the node changes with the direction. *source*
+- `start` / `end` sit on the same side of the line as the caption: above for `captionAlign: 'top'` (the default) and below for `'bottom'`. Long content can overlap the caption, so keep it short or limit its width. On a self-referring relationship each sits beside its own leg of the loop, away from the node. *source*
+- `start` / `end` are limited to half the relationship length, or to the caption width on a self-referring relationship (content is clipped). They are hidden when the relationship is too short or not drawn. *source*
+- The object is replaced as a whole on update, so pass every element that should stay. *source*
+- Relationship HTML is hidden with the WebGL renderer, and like node `html` disables the GPU position fast path. *types, source*
 
 ## Drawing your own overlay
 

@@ -1,6 +1,6 @@
 ---
 name: neo4j-nvl-skill
-version: 2.1.0
+version: 2.2.0
 description: Neo4j Visualization Library (NVL) — framework-agnostic graph rendering for the browser.
   Covers @neo4j-nvl/base (NVL class, nodes/relationships, Canvas vs WebGL renderer),
   @neo4j-nvl/interaction-handlers (zoom, pan, drag, click, hover, box/lasso select, keyboard) and
@@ -18,7 +18,7 @@ compatibility: '@neo4j-nvl packages 2.x; React 19 for @neo4j-nvl/react; browsers
 
 # Neo4j Visualization Library (@neo4j-nvl/base)
 
-> Shipped with `@neo4j-nvl/base` v2.1.0. Once installed into a project this folder is detached from the
+> Shipped with `@neo4j-nvl/base` v2.2.0. Once installed into a project this folder is detached from the
 > package: the installed types in `node_modules/@neo4j-nvl/*` are the source of truth. If the project's
 > `@neo4j-nvl/base` is a different version and `node_modules/@neo4j-nvl/base/skills/neo4j-nvl-skill/SKILL.md`
 > exists, read that copy instead.
@@ -36,10 +36,16 @@ NVL for that), Python notebooks (`neo4j/python-graph-visualization`), Cypher, dr
 
 - **Types win.** Confirm every option, callback and method against this skill or the `.d.ts` files in
   `node_modules/@neo4j-nvl/*` before using it. If they disagree, trust the types and say so.
-- **Never invent options.** NVL options and callbacks are flat, named keys. If a key is not in the API
-  reference below or the types, it does not exist.
-- **Do not reverse-engineer from compiled `dist/` or `lib/` output.** Use the types and these docs.
+- **Never invent options or exports.** NVL options and callbacks are flat, named keys. If a key is not in the
+  API reference below or the types, it does not exist. The same holds for imports: `@neo4j-nvl/react` exports
+  exactly `InteractiveNvlWrapper`, `BasicNvlWrapper` and `StaticPictureWrapper` (there is no `Graph` or
+  `GraphCanvas`), and the NVL class is `NVL` from `@neo4j-nvl/base`.
+- **Types first.** Use the types and these docs. The React wrapper's compiled `lib/` is fair game when they are
+  silent; `dist/base.mjs` is not (it is minified and bundled).
 - **Symptom first.** When something does not work, check the table below before changing code.
+- **Verification tags.** The topic guides end claims with *source* (read in the NVL source), *types* (declared in
+  the `.d.ts` files) or *runtime* (observed in a running app). A sentence that starts with **Unverified:** was not
+  checked in this repository; confirm it before relying on it.
 
 ## Before you code
 
@@ -50,12 +56,25 @@ NVL for that), Python notebooks (`neo4j/python-graph-visualization`), Cypher, dr
 5. The WebGL renderer draws no captions. Use `'canvas'` when labels matter, or `html` / `icon` overlays.
 6. If the hierarchical layout never finishes under the Vite dev server, add `optimizeDeps: { include: ['bin-pack'] }`. Vite 7.3 pre-bundles it on its own, so only apply it when the symptom appears.
 7. `nvlResultTransformer` returns bare `{ id }` elements; labels and properties are in `recordObjectMap`.
-8. React: `nvlCallbacks` are captured once; use refs or stable functions. `interactionOptions` replaces
-   the defaults, so pass every option you need.
-9. Destroy interaction handlers, then `nvl.destroy()`, on teardown. The React wrappers do this for you.
-10. `updateCallback(name, cb)` on interaction handlers is untyped: `cb` is `(...args: unknown[]) => void`, so
+8. React: `nvlCallbacks` are registered when NVL is created; later object or function changes are ignored.
+   Use stable callbacks that read changing state through refs. `interactionOptions` replaces the defaults,
+   so pass every option you need.
+9. React minimaps: `minimapContainer: null` waits for the element; `undefined` or an omitted property creates
+   NVL without a minimap, and later elements are ignored. Use state and a callback ref, and give the minimap
+   container an explicit width and height.
+10. Destroy interaction handlers, then `nvl.destroy()`, on teardown. The React wrappers do this for you.
+11. `updateCallback(name, cb)` on interaction handlers is untyped: `cb` is `(...args: unknown[]) => void`, so
     parameters arrive as `unknown` and a typed callback such as `(node: Node) => …` fails under `strict`. Cast
     inside the callback; the React `mouseEventCallbacks` are fully typed.
+12. `DragNodeInteraction` (React: `onDrag` / `onDragStart` / `onDragEnd`) pins every node it drags and never
+    releases it. If dragged nodes should rejoin the layout, un-pin them in `onDragEnd`:
+    `nvl.unPinNode(nodes.map((n) => n.id))`, then `nvl.setNodePositions(nvl.getNodePositions(), true)`.
+13. `@neo4j-nvl/react` ref methods return `null` until NVL exists (for example while `minimapContainer` is
+    `null`), so `ref.current.getNodes().map(...)` can throw `Cannot read properties of null (reading 'map')`.
+    Guard with `?.` and use `onInitialization` / `onLayoutDone` for work that needs the instance.
+14. Turn force-directed clustering off with `clustering: undefined` or `clustering: { clusterBy: undefined }`.
+    `clusterBy` returning `undefined` for every node does not turn it off, and `setLayoutOptions({ clustering: {} })`
+    keeps the previous `clusterBy`.
 
 ## Symptom → cause → fix
 
@@ -71,10 +90,15 @@ NVL for that), Python notebooks (`neo4j/python-graph-visualization`), Cypher, dr
 | No cluster outlines / halos | Not force-directed, or mixed colours (halo) | Force-directed with `layoutOptions.clustering`; one colour per cluster → [clustering](references/clustering.md) |
 | Pinned nodes move when clustering is on | Cluster forces ignore pins | Do not combine → [clustering](references/clustering.md) |
 | Changing circle options does nothing | Layout is not re-run on option change | Bounce via `setLayout('free')` → [layouts-and-positions](references/layouts-and-positions.md) |
+| Node stays where it was dropped after a drag, layout no longer moves it | `DragNodeInteraction` sets `pinned: true` and never releases it | `onDragEnd` → `nvl.unPinNode(ids)`, then `setNodePositions(nvl.getNodePositions(), true)` → [layouts-and-positions](references/layouts-and-positions.md) |
+| Clustering physics persists after disabling | `clusterBy` returning `undefined` or `clustering: {}` keeps the old `clusterBy` | `setLayoutOptions({ clustering: undefined })` or `{ clustering: { clusterBy: undefined } }` → [clustering](references/clustering.md) |
+| `Cannot read properties of null (reading 'map')` from a React `ref` | Ref methods return `null` until NVL is created | `ref.current?.getNodes()?.map(...)`; run it from `onInitialization` / `onLayoutDone` → [react-wrappers](references/react-wrappers.md) |
+| `onLayoutComputing` never fires | Only `hierarchical` and `d3Force` report a computation; never `forceDirected` | Use `onLayoutDone` → [layouts-and-positions](references/layouts-and-positions.md) |
+| `<StaticPictureWrapper>` ignores CSS `width` / `height` | The `<img>` has inline `width` / `height` styles | `!important`, or change the `width` / `height` props → [react-wrappers](references/react-wrappers.md) |
 | Un-pinned nodes stay frozen | Settled simulation is not restarted | `setNodePositions(current, true)` → [layouts-and-positions](references/layouts-and-positions.md) |
 | Node `x`/`y` are ignored | Positions are owned by the layout; never set `x`/`y` on node data | `setNodePositions(nodes)` or the React `positions` prop → [layouts-and-positions](references/layouts-and-positions.md) |
-| Callbacks see stale state (React) | `nvlCallbacks` captured at creation | Refs or stable functions → [react-wrappers](references/react-wrappers.md) |
-| Minimap empty (React) | Container did not exist at creation | Keep the element in state → [react-wrappers](references/react-wrappers.md) |
+| Callbacks see stale state (React) | `nvlCallbacks` functions are captured at creation; later props are ignored | Keep callbacks stable and read current state through refs → [react-wrappers](references/react-wrappers.md) |
+| Minimap empty (React) | `minimapContainer` was `undefined` or omitted at creation, or the container has no size | Keep it `null` until a callback ref supplies a sized element; later elements are ignored → [react-wrappers](references/react-wrappers.md) |
 | Hover / shadow defaults lost | `interactionOptions` replaces defaults | Pass every option → [react-wrappers](references/react-wrappers.md) |
 | Many icons not drawn (WebGL) | More than 256 distinct icon images | Fewer distinct icons, or `'canvas'` → [labels-and-overlays](references/labels-and-overlays.md) |
 | Layout looks hung in headless Chrome | Software WebGL | Hardware-GL flags → [verifying-nvl-apps](references/verifying-nvl-apps.md) |
@@ -118,10 +142,18 @@ Starters: https://github.com/neo4j-devtools/nvl-boilerplates
 import { NVL } from '@neo4j-nvl/base'
 import { ClickInteraction, ZoomInteraction, PanInteraction, DragNodeInteraction } from '@neo4j-nvl/interaction-handlers'
 
-const nodes = [{ id: '1', caption: 'A' }, { id: '2', caption: 'B' }]
-const rels = [{ id: '12', from: '1', to: '2', type: 'KNOWS' }]
+const nodes = [
+  { id: '1', caption: 'Alice', color: '#4C8EDA', size: 25 },
+  { id: '2', caption: 'Bob', color: '#4C8EDA', size: 25 }
+]
+const rels = [{ id: '12', from: '1', to: '2', type: 'KNOWS', caption: 'KNOWS' }]
+let fitted = false
 const nvl = new NVL(container, nodes, rels, { layout: 'forceDirected' }, {
-  onLayoutDone: () => nvl.fit(nodes.map((n) => n.id))
+  onLayoutDone: () => {
+    if (fitted) return // fires after every drag and data change
+    fitted = true
+    nvl.fit(nodes.map((n) => n.id))
+  }
 })
 const click = new ClickInteraction(nvl, { selectOnClick: true })
 click.updateCallback('onNodeClick', (node) => console.log('clicked', node))
@@ -131,31 +163,90 @@ const handlers = [click, new ZoomInteraction(nvl), new PanInteraction(nvl), new 
 
 ```tsx
 import { InteractiveNvlWrapper } from '@neo4j-nvl/react'
-import type { NVL } from '@neo4j-nvl/base'
-import { useRef } from 'react'
+import type { NVL, Node, NvlOptions, Relationship } from '@neo4j-nvl/base'
+import { useMemo, useRef } from 'react'
 
-export function Graph({ nodes, rels }) {
+// Driver-shaped records; with executeQuery use nvlResultTransformer (references/data-from-neo4j.md).
+type MovieRecord = { id: string; labels: string[]; properties: { title?: string; name?: string } }
+type MovieRel = { id: string; from: string; to: string; type: string }
+
+const colorByLabel: Record<string, string> = { Movie: '#F79767', Person: '#4C8EDA' }
+
+export function MovieGraph({ records, relRecords }: { records: MovieRecord[]; relRecords: MovieRel[] }) {
   const nvlRef = useRef<NVL>(null)
+  const hasFitted = useRef(false)
+
+  const degreeByNodeId = useMemo(() => {
+    const degrees = new Map<string, number>()
+    for (const rel of relRecords) {
+      degrees.set(rel.from, (degrees.get(rel.from) ?? 0) + 1)
+      degrees.set(rel.to, (degrees.get(rel.to) ?? 0) + 1)
+    }
+    return degrees
+  }, [relRecords])
+  const nodes = useMemo<Node[]>(
+    () =>
+      records.map((r) => {
+        const label = r.labels[0] ?? 'Node'
+        return {
+          id: r.id,
+          caption: r.properties.title ?? r.properties.name ?? label,
+          color: colorByLabel[label] ?? '#A5ABB6',
+          size: 20 + (degreeByNodeId.get(r.id) ?? 0) * 5
+        }
+      }),
+    [records, degreeByNodeId]
+  )
+  const nodesRef = useRef(nodes)
+  nodesRef.current = nodes
+  const rels = useMemo<Relationship[]>(
+    () => relRecords.map((r) => ({ id: r.id, from: r.from, to: r.to, caption: r.type })),
+    [relRecords]
+  )
+  const nvlOptions = useMemo<NvlOptions>(() => ({ layout: 'forceDirected', renderer: 'canvas' }), [])
+  const interactionOptions = useMemo(
+    () => ({ selectOnClick: true, drawShadowOnHover: true, selectOnRelease: false, excludeNodeMargin: true }),
+    []
+  )
+  const mouseEventCallbacks = useMemo(
+    () => ({
+      onNodeClick: (node: Node) => console.log(node.id),
+      onZoomAndPan: true,
+      onPan: true,
+      onDrag: true
+    }),
+    []
+  )
+  const nvlCallbacks = useMemo(
+    () => ({
+      onLayoutDone: () => {
+        // fires after every drag and data change; fit only the first time
+        if (hasFitted.current) return
+        hasFitted.current = true
+        nvlRef.current?.fit(nodesRef.current.map((n) => n.id))
+      }
+    }),
+    []
+  )
+
   return (
     <div style={{ width: '100%', height: 600 }}>
       <InteractiveNvlWrapper
         ref={nvlRef}
         nodes={nodes}
         rels={rels}
-        nvlOptions={{ layout: 'forceDirected', renderer: 'canvas' }}
-        interactionOptions={{ selectOnClick: true, drawShadowOnHover: true }}
-        mouseEventCallbacks={{
-          onNodeClick: (node) => console.log(node.id),
-          onZoomAndPan: true,
-          onPan: true,
-          onDrag: true
-        }}
-        nvlCallbacks={{ onLayoutDone: () => nvlRef.current?.fit(nodes.map((n) => n.id)) }}
+        nvlOptions={nvlOptions}
+        interactionOptions={interactionOptions}
+        mouseEventCallbacks={mouseEventCallbacks}
+        nvlCallbacks={nvlCallbacks}
       />
     </div>
   )
 }
 ```
+
+Memoise `nodes`, `rels` and the option objects: a new object each render re-runs the diff and every interaction effect.
+`nvlCallbacks` are captured when NVL is created, so keep them stable and read changing values through refs such as `nodesRef`.
 
 ## Topic guides
 
@@ -164,7 +255,7 @@ Read the one that matches the task before writing code.
 - [references/data-from-neo4j.md](references/data-from-neo4j.md) — `nvlResultTransformer` output, `recordObjectMap`, enriching nodes, Integer and temporal values
 - [references/react-wrappers.md](references/react-wrappers.md) — callback-to-handler mapping, stale callbacks, live vs creation-time options, minimap container
 - [references/clustering.md](references/clustering.md) — `clusterBy` per layout, outlines and halos, cluster click and hover, pins
-- [references/layouts-and-positions.md](references/layouts-and-positions.md) — when layouts re-run, `setNodePositions`, pinning, layout callbacks
+- [references/layouts-and-positions.md](references/layouts-and-positions.md) — when layouts re-run, `setNodePositions`, pinning, layout callbacks, node visual states (`selected`, `hovered`, `activated`, `disabled`, `pinned`)
 - [references/labels-and-overlays.md](references/labels-and-overlays.md) — captions vs `html` / `icon` / `overlayIcon`, coordinates for custom overlays
 - [references/vite-and-bundlers.md](references/vite-and-bundlers.md) — worker setup per bundler, dev vs production, `disableWebWorkers`
 - [references/verifying-nvl-apps.md](references/verifying-nvl-apps.md) — `window.__Nvl_*` hooks, headless Chrome flags, detecting a settled layout

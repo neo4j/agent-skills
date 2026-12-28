@@ -11,9 +11,15 @@ Verification tags: **source** = `packages/react/src` in the NVL repository, **ty
 
 Both forward a `ref` to the `NVL` instance (`useRef<NVL>(null)`) and pass unknown props to the container `<div>`. The container is `height: 100%`, so the **parent** needs an explicit height. *source*
 
+## Ref methods before NVL exists
+
+The `ref` exposes every NVL method, but each call returns `null` while no NVL instance exists: before the first effect has run, and while creation is deferred because `nvlOptions.minimapContainer` is `null`. Chaining on the result, such as `ref.current.getNodes().map(...)`, then throws `Cannot read properties of null (reading 'map')`. Use `ref.current?.getNodes()?.map(...)` and do instance work from `nvlCallbacks.onInitialization` or `onLayoutDone`. *source, runtime*
+
 ## `mouseEventCallbacks` → handler
 
-A key set to a function enables the handler and registers the callback; `true` enables the handler with no callback; `false` destroys the handler; omitted means off. *source*
+A key set to a function enables its handler and registers the callback; `true` enables the handler without registering a new callback. `false` destroys the handler and all callbacks registered on it. Several keys can share one handler, so `false` on one key can disable the other keys too; enabled keys evaluated later can recreate it. To keep a shared handler off, set all of its keys to `false`.
+
+On the first render, omitted keys are off. On later renders, omitted keys leave the previous callback and handler registration unchanged, so an object containing only the callbacks to update does not disable the others. Use `false` to disable a key explicitly. *source*
 
 | Handler | Keys |
 |---|---|
@@ -29,11 +35,20 @@ A key set to a function enables the handler and registers the callback; `true` e
 
 There is no `onZoom` key. `{ onZoom: true }` is ignored and wheel zoom stays off. *source*
 
-Interaction callbacks are re-registered whenever the function identity changes, so they are **not** subject to the stale-closure problem below. *source*
+Dragging pins: the drag handler sets `pinned: true` on every node it moves and nothing releases it, so dragged nodes stay put when the layout runs again. To let them rejoin the layout, un-pin in `onDragEnd`: *source*
+
+```tsx
+onDragEnd: (nodes) => {
+  nvlRef.current?.unPinNode(nodes.map((n) => n.id))
+  nvlRef.current?.setNodePositions(nvlRef.current.getNodePositions(), true)
+}
+```
 
 ## `nvlCallbacks` are captured once
 
-`BasicNvlWrapper` passes `nvlCallbacks` to the `NVL` constructor and never updates them. A callback that closes over state sees the state from the first render. *source*
+`BasicNvlWrapper` registers the `nvlCallbacks` functions when it creates NVL. Replacing the object or adding, removing, or replacing a callback on later renders does not update the registration. A callback that closes over React state therefore sees the state from the render that created NVL. *source*
+
+Keep the callback stable and read changing values through a ref. Memoising a callback that still closes over render state is not enough:
 
 ```tsx
 const selectedRef = useRef(selected)
@@ -63,7 +78,12 @@ On every render the wrapper diffs the new arrays against the previous ones by `i
 
 ## `minimapContainer` must exist first
 
-If `nvlOptions.minimapContainer` is present, NVL is not created until it is non-null. With a plain `useRef` the element is `null` on the first render and NVL never starts; hold the element in state via a callback ref. *source*
+`null` and `undefined` are not interchangeable:
+
+- `null` defers NVL creation until an `HTMLElement` is supplied.
+- `undefined` or an omitted property creates NVL immediately without a minimap. Supplying an element later does not add one, and replacing the element after creation does not move the minimap.
+
+Do not use `minimapEl ?? undefined` or conditionally spread the property while waiting for the element. Keep the value `null` and hold the element in state via a callback ref. Updating a plain `useRef` does not trigger a render, so NVL can remain deferred indefinitely. The minimap container also needs an explicit width and height. *source*
 
 ```tsx
 const [minimapEl, setMinimapEl] = useState<HTMLDivElement | null>(null)
@@ -82,6 +102,10 @@ Keep the object stable (`useMemo`); a new object each render re-runs every inter
 ## Selection toggles twice / handlers duplicated
 
 Flipping `selectOnClick` or other `interactionOptions` across renders, or registering your own `container.addEventListener('click')` next to the wrapper's `ClickInteraction`, produces double handling. Set the options once and use the wrapper's callbacks.
+
+## `<StaticPictureWrapper>` size and CSS
+
+The `<img>` carries the `width` / `height` props both as attributes and as inline styles (`style="display: block; width: 500px; height: 500px; object-fit: contain"`; defaults `500` × `500`). An inline style beats a stylesheet rule, so scaling it with CSS (`width: 100%`, `height: auto`) has no effect unless the rule uses `!important`. Alternatively, change the `width` / `height` props. `max-width` is not set inline and works without `!important`. *source*
 
 ## Many `<StaticPictureWrapper>`s at once
 

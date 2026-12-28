@@ -180,6 +180,10 @@ GRANT EXECUTE BOOSTED PROCEDURE apoc.* ON DBMS TO role;  // elevated mode
 GRANT EXECUTE USER DEFINED FUNCTION apoc.* ON DBMS TO role;
 GRANT EXECUTE BOOSTED USER DEFINED FUNCTION apoc.* ON DBMS TO role;
 
+// Cypher Debugger [2026.12, Cypher 25] — debug.* procedures; included in ALL DBMS PRIVILEGES
+GRANT DEBUG ON DBMS TO role;
+DENY EXECUTE BOOSTED PROCEDURE debug.trace ON DBMS TO role;   // else boosted debug.trace() bypasses DENY read/traverse
+
 // Full DBMS admin
 GRANT ALL ON DBMS TO role;
 ```

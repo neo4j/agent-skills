@@ -19,7 +19,7 @@ const { nodes, relationships, recordObjectMap } = await driver.executeQuery(
 - `nodes` are bare `{ id }` and `relationships` are bare `{ id, from, to }`. `id` is the driver `elementId`. No caption, colour, size or type is set. *source*
 - `recordObjectMap` is a `Map<elementId, driver Node | Relationship | Path>`; it holds `labels`, `type` and `properties`. *source*
 - Every `Node`, `Relationship` and `Path` in every column is collected, including nested arrays. Paths are expanded to their segments. *source*
-- Output is not deduplicated. A node in several records appears several times. NVL ignores repeated ids on insert, so passing the array straight to NVL is fine. *source*
+- Output is not deduplicated. A node in several records appears several times. NVL ignores repeated ids on insert (the first occurrence wins), so passing the array straight to NVL is fine, and the React wrappers accept it too (checked with `BasicNvlWrapper` and `InteractiveNvlWrapper`, on first render and on update, with every layout). Duplicate ids are not what makes a React `ref` call throw `Cannot read properties of null`; see [react-wrappers](react-wrappers.md#ref-methods-before-nvl-exists). *source, runtime*
 
 ## Enrich before rendering
 

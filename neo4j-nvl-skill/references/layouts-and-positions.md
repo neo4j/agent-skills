@@ -21,7 +21,7 @@ Verification tags: **source**, **types**, **runtime** (see `SKILL.md`).
 
 ## Callbacks
 
-- `onLayoutComputing(isComputing)` fires at start and end of a computation.
+- `onLayoutComputing(isComputing)` fires at the start and end of an asynchronous computation, and only for `hierarchical` and `d3Force`. It **never fires for `forceDirected`** (its simulation always reports "not computing"), nor for `circular`, `grid` or `free`. Do not wait for it with those layouts; use `onLayoutDone`. *source, runtime*
 - `onLayoutDone()` fires when the layout settles. Trigger `fit`, exports and screenshots from here.
 - `onLayoutStep(nodes)` fires every step with `NodeWithClientPosition[]`. Registering it disables the GPU position fast path (positions must be read back to the CPU each frame), so use it only when you need per-frame positions. *source*
 
@@ -49,7 +49,23 @@ nvl.setNodePositions(nvl.getNodePositions(), true)
 - `setNodePositions(nodes, updateLayout = false)` moves nodes to the given `x` / `y`. With `updateLayout: true` the current layout continues from there. *types*
 - Never set `x` / `y` on node data (`addAndUpdateElementsInGraph`, `updateElementsInGraph`, the React `nodes` prop). Positions are owned by the layout, and these properties are slated for removal from `Node`. `setNodePositions` (or the React `positions` prop) is the way to position nodes. *source*
 - `pinNode(id)` / `unPinNode(ids: string[])` or `pinned: true` in node data hold nodes in place for the force-directed layout, at whatever position they currently have. Clustering forces ignore pins (see [clustering](clustering.md)). *types, runtime*
+- Dragging pins. `DragNodeInteraction` (React: `onDrag` / `onDragStart` / `onDragEnd`) calls `setNodePositions` with `pinned: true` on every node it moves and never releases it, so a dragged node stays where it was dropped. Un-pin in `onDragEnd` (`unPinNode(nodes.map((n) => n.id))`, then `setNodePositions(getNodePositions(), true)`) if it should rejoin the layout. *source*
+- Releasing a pin: `unPinNode(ids)`, then `setNodePositions(getNodePositions(), true)` to wake the settled layout. This also releases nodes pinned through the `pinned` flag of `setNodePositions` (the drag handler's way); the flag does not stick after `unPinNode`, and passing `getNodePositions()` back did not re-pin the node in a runtime check. `getNodePositions()` can still report `pinned: true` for such a node, because it echoes the earlier `setNodePositions` input, so do not read the pin state from it. *runtime*
 - Fixed anchors under `forceDirected`: insert the anchors with `pinned: true`, then `setNodePositions(anchors, true)` right after construction so the layout continues around them. Releasing them: `unPinNode(ids)` then `setNodePositions(getNodePositions(), true)`. *runtime*
+
+## Node visual states
+
+Boolean node properties that change how a node is drawn. Set them through node data (`addAndUpdateElementsInGraph`, `updateElementsInGraph`, the React `nodes` prop); the interaction handlers set `selected` and `hovered` for you.
+
+| Property | Set by | What it draws |
+|---|---|---|
+| `selected` | `ClickInteraction` with `selectOnClick`, box / lasso select, or you | The selected ring (`styling.selectedBorderColor` and `selectedInnerBorderColor`) plus a drop shadow (`styling.dropShadowColor`) |
+| `hovered` | `HoverInteraction` with `drawShadowOnHover`, or you | The drop shadow only, without the ring. Ignored while the node is `disabled` |
+| `activated` | You only; no handler sets it | A pulsing ring that expands from the node and fades out, in the node's colour. Both renderers. Not drawn while `disabled`. Use it to flag a node, for example a search hit or the current step of a path |
+| `disabled` | You | The node and its caption are drawn in `styling.disabledItemColor` / `disabledItemFontColor` and get no shadow, hover or pulse |
+| `pinned` | You, `pinNode`, `DragNodeInteraction` | Nothing: it only holds the node in place in the force-directed layout (see above) |
+
+*source*
 
 ## Coordinates
 

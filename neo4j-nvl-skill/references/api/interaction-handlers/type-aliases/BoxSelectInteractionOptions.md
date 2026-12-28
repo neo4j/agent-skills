@@ -14,4 +14,4 @@ Options for the multi-select interaction handler to customize its behavior.
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| `selectOnRelease?` | `boolean` | If true, the selection will be applied when the mouse is released. **Default** `false` |
+| `selectOnRelease?` | `boolean` | If true, the selection will be applied when the mouse is released. Selection changes are announced to screen readers unless `disableAria` is set. **Default** `false` |

@@ -10,7 +10,7 @@ description: Use when working with Neo4j command-line tools — neo4j-cli (moder
   Does NOT cover full MCP editor configuration — use neo4j-mcp-skill.
   Does NOT cover the relate embedded engine (relatedb.ai) — use the relate skill; choice guide in neo4j-getting-started-skill.
 allowed-tools: WebFetch, Bash
-version: 1.0.18
+version: 1.0.19
 ---
 
 # Neo4j CLI Tools skill

@@ -11,7 +11,7 @@ description: Diagnoses and fixes slow Neo4j Cypher queries by reading execution 
   Does NOT cover GDS algorithm tuning — use neo4j-gds-skill.
   Does NOT cover index/constraint creation syntax details — use neo4j-cypher-skill references/indexes.md.
 allowed-tools: Bash WebFetch
-version: 1.0.12
+version: 1.0.13
 ---
 
 ## When to Use
@@ -224,7 +224,7 @@ RETURN a.name, b.title, r.text
 |---|---|---|---|
 | `pipelined` | `CYPHER runtime=pipelined` | Default OLTP on Enterprise and all Aura tiers; streaming, low memory | Unsupported operators fall back to slotted |
 | `slotted` | `CYPHER runtime=slotted` | Guaranteed stable behavior; debug | Performance-critical OLTP |
-| `parallel` | `CYPHER 25 runtime=parallel` | Large analytical scans; aggregations | OLTP, writes, short queries, Aura Free |
+| `parallel` | `CYPHER 25 runtime=parallel` | Large analytical scans; aggregations; write-back inside `CALL {...} IN [CONCURRENT] TRANSACTIONS` [2026.12] | OLTP, writes outside that subquery (error), short queries, Aura Free |
 
 Community always runs slotted (its default): `pipelined`/`parallel` hints are accepted but EXPLAIN shows `Runtime: SLOTTED`. Pipelined and parallel are Enterprise/Aura. Pipelined is the default on Enterprise and all Aura tiers. Parallel needs no configuration by default (`server.cypher.parallel.worker_limit`, default `0` = one worker per core); available on Enterprise and non-Free Aura.
 
@@ -254,6 +254,8 @@ CALL db.stats.retrieve('TOKENS') YIELD section, data RETURN section, data
 ```
 
 Full monitoring reference → [references/stats-and-monitoring.md](references/stats-and-monitoring.md)
+
+Wrong rows, not slow rows → inspect intermediate rows per operator with `debug.trace()` [2026.12] → [references/cypher-debugger.md](references/cypher-debugger.md)
 
 ---
 

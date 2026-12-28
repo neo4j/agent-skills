@@ -12,7 +12,7 @@ The properties that can be passed to the [InteractiveNvlWrapper](../variables/In
 
 | Property | Type | Description | Inherited from |
 | ------ | ------ | ------ | ------ |
-| `interactionOptions?` | [`InteractionOptions`](../type-aliases/InteractionOptions.md) | [InteractionOptions](../type-aliases/InteractionOptions.md) for the underlying interaction handlers. **Remarks** Options are read when a handler is first created and changing them later does not affect existing handlers. | - |
+| `interactionOptions?` | [`InteractionOptions`](../type-aliases/InteractionOptions.md) | [InteractionOptions](../type-aliases/InteractionOptions.md) for the underlying interaction handlers. **Remarks** Passing this prop replaces the defaults instead of merging with them, so pass every option you need. The defaults are `{ selectOnClick: false, drawShadowOnHover: true, selectOnRelease: false, excludeNodeMargin: true }`; `interactionOptions={{ selectOnClick: true }}` therefore also turns the hover shadow off. Options are read when a handler is first created and changing them later does not affect existing handlers. | - |
 | `keyboardEventCallbacks?` | `KeyboardInteractionCallbacks` | [KeyboardEventCallbacks](../type-aliases/KeyboardEventCallbacks.md) containing functions for callbacks on keyboard actions | - |
 | `mouseEventCallbacks?` | [`MouseEventCallbacks`](../type-aliases/MouseEventCallbacks.md) | [MouseEventCallbacks](../type-aliases/MouseEventCallbacks.md) containing functions for callbacks on certain actions | - |
 | `nodes` | `Node`[] | The nodes of the graph of type Node[] | [`BasicReactWrapperProps`](BasicReactWrapperProps.md).[`nodes`](BasicReactWrapperProps.md#nodes) |

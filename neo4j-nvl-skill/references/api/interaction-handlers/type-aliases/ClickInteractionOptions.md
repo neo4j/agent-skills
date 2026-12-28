@@ -14,4 +14,4 @@ Options for the click interaction handler to customize its behavior.
 
 | Property | Type | Default value | Description |
 | ------ | ------ | ------ | ------ |
-| `selectOnClick?` | `boolean` | `false` | Whether to select the node, relationship, or cluster members on click. Clicking something that is already selected clears the selection. |
+| `selectOnClick?` | `boolean` | `false` | Whether to select the node, relationship, or cluster members on click. Clicking something that is already selected clears the selection. Selection changes are announced to screen readers unless `disableAria` is set. |
