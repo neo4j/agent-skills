@@ -9,7 +9,7 @@ description: Migrates Neo4j driver code and Cypher queries from older versions (
   Does NOT cover DB administration or server ops — use neo4j-cli-tools-skill.
   Does NOT provision new Neo4j instances — use neo4j-getting-started-skill.
 allowed-tools: WebFetch Bash
-version: 1.0.16
+version: 1.0.17
 ---
 
 ## When to Use
@@ -332,6 +332,7 @@ Full migration guide: [references/go-driver.md](references/go-driver.md)
 | 2026.09+ | Cypher 25 | Yes | `SEARCH` clause accepts `FULLTEXT INDEX`; page cache reserves full `server.memory.pagecache.size` at startup |
 | 2026.10+ | Cypher 25 | Yes | `db.index.fulltext.queryNodes` / `queryRelationships` deprecated → `SEARCH ... FULLTEXT INDEX`; map addition `map1 + map2`; legacy Browser removed from distribution in 2026.11.0 (new Browser only) |
 | 2026.11+ | Cypher 25 | Yes | Chronological operators `IS [NOT] BEFORE/AFTER/SAME INSTANT/SAME REPRESENTATION`; `coll.hasAllOf/hasAnyOf/hasNoneOf()`, `coll.zip()`; `abac.plugin.user_tags()`; GenAI `ai.text.classify/score/predicate/decide()`; Community Edition gets limited `block` format as new default store format (new dbs only; set `db.format=aligned` to keep old) → `VECTOR` properties storable in Community, `UUID` still Enterprise-only; `server.bolt.connection_keep_alive_streaming_scheduling_interval` deprecated — remove from `neo4j.conf` |
+| 2026.12+ (LTS) | Cypher 25 | Yes | **`SEARCH` results change**: enclosing `MATCH` + `WHERE` now filters before search (was after) → re-test queries, remove over-fetch `LIMIT`s; `stdev_samp()`/`stdev_pop()` deprecated → `stdDev_samp()`/`stdDev_pop()`; server tags must be 1–63 chars without whitespace, quotes, commas, control chars (others deprecated, `01N00`); `db.cluster.raft.log_shipping.buffer.max_bytes`/`max_entries` and `<prefix>.cluster.raft.in_flight_cache.*` metrics deprecated, no replacement → remove from config/dashboards; `neo4j-admin database backup` defaults `--parallel-download` + `--remote-address-resolution` to `true`, and `--type=DIFF` validates backup-chain completeness (`--skip-backup-chain-validation` to disable) |
 | Self-managed after 2026 LTS | Cypher 25 | Yes | Default native-user password minimum 8 → 16 chars (pin `dbms.security.auth_minimum_password_length` to keep old value); new installs default query log format PLAIN → JSON (existing `server-logs.xml` kept) — update log parsers |
 | Aura after 2026.12 LTS | Cypher 25 | Yes | `dbms.components()` switches from fixed `5.27` to calendar version (e.g. `2027.01`) — fix code (incl. Kafka/Spark/GraphQL integrations) that parses a `5.x` string |
 | Aura 2027.01 | Cypher 25 | Yes | Native-user password minimum 8 → 16 chars on create/change |

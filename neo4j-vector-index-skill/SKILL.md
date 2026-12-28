@@ -10,7 +10,7 @@ description: Create and manage Neo4j vector indexes, run vector similarity searc
   Does NOT handle GraphRAG retrieval_query graph traversal — use neo4j-graphrag-skill.
   Does NOT handle fulltext-only/keyword-only search — use neo4j-cypher-skill.
   Does NOT compute GDS graph embeddings (FastRP, Node2Vec) — use neo4j-gds-skill.
-version: 1.0.20
+version: 1.0.21
 compatibility: Neo4j >= 2025.01; vector SEARCH requires 2026.01+; fulltext SEARCH requires 2026.09+
 allowed-tools: Bash WebFetch
 ---
@@ -224,17 +224,32 @@ ORDER BY score DESC
 | Strategy | When to use | Tradeoff |
 |---|---|---|
 | In-index `WHERE` [2026.01+] | Filters on pre-declared `WITH` properties; known at index design time | Fast, consistent latency; properties must be declared upfront |
-| Post-filter (`WHERE` on enclosing MATCH, or after procedure) | Arbitrary Cypher predicates, graph traversal, OR/NOT | Index returns top k first, then filters → fewer than k rows; over-fetch (larger LIMIT), then trim |
+| Enclosing `MATCH` pattern + `WHERE` [2026.12+] | Arbitrary Cypher predicates, graph traversal, OR/NOT, undeclared properties | Applied before search → top k drawn from matched rows only |
+| Post-filter (enclosing `MATCH` ≤ 2026.11, or after procedure) | Same predicates on older versions | Index returns top k first, then filters → fewer than k rows; over-fetch (larger LIMIT), then trim |
 | Exact search over small subset | Small known candidate set | MATCH subset, compute `vector.similarity.cosine(...)`, ORDER BY; no index |
 
-`MATCH ... WHERE` placed before or around `SEARCH` is a **post-filter**, not a pre-filter — it does not restrict the index candidates.
+**Enclosing `MATCH` semantics changed in 2026.12** — same query returns different rows after upgrade; `WHERE` position (before/after `SEARCH`) irrelevant in both:
+
+| Version | Enclosing `MATCH` + `WHERE` | Allowed pattern |
+|---|---|---|
+| ≤ 2026.11 | Post-filter — does not restrict index candidates | One bound variable, max one hop, no predicates on other elements |
+| 2026.12+ | Pre-filter — remove over-fetch workarounds | Multi-hop, multiple variables, comma-separated parts; not `ANY`, `ANY SHORTEST`, `ALL SHORTEST`, `SHORTEST k`, `TRAIL` |
+
+```cypher
+// [2026.12+] top 10 among chunks of articles in one category
+CYPHER 25
+MATCH (cat:Category {name: $category})<-[:IN_CATEGORY]-(a:Article)-[:HAS_CHUNK]->(c:Chunk)
+  SEARCH c IN (VECTOR INDEX chunk_embedding FOR $queryEmbedding LIMIT 10) SCORE AS score
+RETURN c.text, a.title, score
+ORDER BY score DESC
+```
 
 **In-index `WHERE` hard limits [2026.01+]:**
-- Property must be listed in `WITH [...]` at index creation — undeclared property raises `22ND3` ("not an additional property for vector search with filters"); no fallback. Fix: add to `WITH` (drop + re-create) or post-filter after SEARCH
+- Property must be listed in `WITH [...]` at index creation — undeclared property raises `22ND3` ("not an additional property for vector search with filters"); no fallback. Fix: add to `WITH` (drop + re-create) or filter in enclosing `MATCH`
 - AND predicates only — no OR, NOT, string ops. `IN` list membership allowed [2026.06+]
 - Scalar types only: `INTEGER`, `FLOAT`, `STRING`, `BOOLEAN`, temporal types — not VECTOR/LIST/POINT
 
-### Post-filter pattern (2025.x or arbitrary predicates)
+### Post-filter pattern (2025.x)
 
 ```cypher
 CYPHER 25
@@ -348,7 +363,7 @@ DROP INDEX chunk_embedding IF EXISTS;
 | Search returns incomplete results | Index still `POPULATING` | Poll until `state = 'ONLINE'` |
 | `Unknown procedure db.index.vector.queryNodes` | Neo4j < 5.11 | No vector index support below 5.11; upgrade |
 | `SEARCH clause not available` | Neo4j < 2026.01 | Use `queryNodes()` procedure |
-| `OR/NOT not allowed in SEARCH WHERE` | SEARCH in-index filter restriction | Move complex predicates to outer WHERE after SEARCH |
+| `OR/NOT not allowed in SEARCH WHERE` | SEARCH in-index filter restriction | Move complex predicates to enclosing `MATCH ... WHERE` (pre-filter 2026.12+; post-filter before → over-fetch) |
 | Zero results from correct query | Wrong similarity function or all-zeros embedding | Verify with `vector.similarity.cosine()`; check embed call succeeded |
 | Score always 1.0 | All-zeros or identical vectors | Embedding generation failed; add dimension assertion before ingest |
 | `vector.quantization.enabled` / `.type` option rejected | provider vector-1.0 (Neo4j < 5.18) | Omit quantization option or upgrade to 5.18+ |

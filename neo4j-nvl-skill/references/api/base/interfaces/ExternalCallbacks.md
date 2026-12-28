@@ -10,7 +10,7 @@ An object specifying the required callback functions for certain actions
 | ------ | ------ | ------ |
 | `onError?` | (`error`) => `void` | Triggered when NVL throws an error after initialization. **Remarks** Constructor errors are thrown, not reported here. |
 | `onInitialization?` | () => `void` | Triggered when NVL is initialized. |
-| `onLayoutComputing?` | (`isComputing`) => `void` | Triggered when an asynchronous layout calculation starts (`true`) and stops (`false`). Not triggered by iterative layouts (e.g. force-directed). |
+| `onLayoutComputing?` | (`isComputing`) => `void` | Triggered when an asynchronous layout calculation starts (`true`) and stops (`false`). Only the `hierarchical` and `d3Force` layouts report a computation. It never fires for `forceDirected` (its simulation always reports "not computing"), `circular`, `grid` or `free`. Use [ExternalCallbacks.onLayoutDone](#onlayoutdone) to detect that a layout has settled. |
 | `onLayoutDone?` | () => `void` | Triggered when a layout is done moving. Fires again after every change that re-runs the layout (added or removed elements, layout switch). |
 | `onLayoutStep?` | (`p`) => `void` | Triggered on each step of a layout with the current node positions. **Remarks** Can have a large performance footprint. Prefer [onLayoutDone](#onlayoutdone) and [NVL.getNodes](../classes/NVL.md#getnodes) unless per-frame positions are needed. |
 | `onWebGLContextLost?` | (`webGLContextEvent`) => `void` | Triggered when the WebGL context is lost. [https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/webglcontextlost\_event](https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/webglcontextlost_event) |

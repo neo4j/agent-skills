@@ -8,7 +8,7 @@ description: Generates, optimizes, and validates Cypher 25 queries for Neo4j 202
   Does NOT cover DB administration or server ops — use neo4j-cli-tools-skill.
   Does NOT cover Cypher on the relate embedded engine — use the relate skill.
 compatibility: Neo4j >= 2025.06 for Cypher 25 (CYPHER 25 prefix, match modes); omit the prefix below 2025.06
-version: 1.0.35
+version: 1.0.36
 ---
 
 ## When to Use
@@ -375,6 +375,11 @@ Default to 2025.06-safe features when version unknown. Cypher 25 and the `CYPHER
 | `coll.hasAllOf(list, subset)`, `coll.hasAnyOf(l1, l2)`, `coll.hasNoneOf(l1, l2)` — set-membership tests, ternary `null` | 2026.11 | `all(x IN subset WHERE x IN list)` / `any(...)` / `none(...)` |
 | `coll.zip(l1, l2, ...)` → `[[l1[0], l2[0]], ...]`; shorter lists padded with `null` | 2026.11 | `[i IN range(0, size(l1)-1) \| [l1[i], l2[i]]]` |
 | Chronological operators `IS [NOT] BEFORE`, `IS [NOT] AFTER`, `IS [NOT] SAME INSTANT` (by instant, zone-independent), `IS [NOT] SAME REPRESENTATION` (same as `=`) | 2026.11 | `<`, `>`, `=` after normalizing zone: `datetime({datetime: d, timezone: 'UTC'})` |
+| `SEARCH`: enclosing `MATCH` + `WHERE` applied **before** search (was post-filter); multi-hop / multi-variable patterns allowed | 2026.12 | raise `LIMIT` inside `SEARCH`, trim in `RETURN`; one bound variable, max one hop |
+| Path constructor `PATH [n1, r, n2, ...]`; path concatenation `p1 \|\| p2` (shared boundary node) | 2026.12 | `apoc.path.create(n1, [r])`; `apoc.path.combine(p1, p2)` |
+| Writes under `runtime=parallel`, only inside `CALL {...} IN [CONCURRENT] TRANSACTIONS` | 2026.12 | drop `runtime=parallel` |
+| `LOAD CSV FROM 's3://...' WITH SECRET name AS row` | 2026.12 | cloud credentials configured on server |
+| Annotations before a clause: `@Description("...")`, `@Author(name: "...", year: 2026)` — metadata only, no effect on execution | 2026.12 | `//` comment |
 
 ---
 
@@ -423,7 +428,7 @@ Full anti-patterns → [references/performance.md](references/performance.md)
 
 Load on demand:
 - [references/indexes.md](references/indexes.md) — index types (RANGE/TEXT/FULLTEXT/POINT/COMPOSITE/LOOKUP), constraints, MERGE lock semantics, fulltext Lucene syntax, import pre-flight
-- [references/cypher-syntax.md](references/cypher-syntax.md) — full syntax reference: WITH, DELETE, ORDER BY, CASE, null, lists, strings, dates, spatial/point, LOAD CSV, subqueries, QPEs, dynamic labels, SEARCH (vector [2026.01], fulltext [2026.09]); conditional CALL (WHEN/THEN/ELSE); label pattern expressions; allReduce; NEXT clause; compact CASE WHEN; normalize(); string interpolation; UUID type + `uuid()` functions [2026.08]; map comprehension [2026.09]; index/constraint types table; functions annotated with version introduced
+- [references/cypher-syntax.md](references/cypher-syntax.md) — full syntax reference: WITH, DELETE, ORDER BY, CASE, null, lists, strings, dates, spatial/point, LOAD CSV, subqueries, QPEs, dynamic labels, SEARCH (vector [2026.01], fulltext [2026.09]); path construction/concatenation [2026.12]; conditional CALL (WHEN/THEN/ELSE); label pattern expressions; allReduce; NEXT clause; compact CASE WHEN; normalize(); string interpolation; UUID type + `uuid()` functions [2026.08]; map comprehension [2026.09]; index/constraint types table; functions annotated with version introduced
 - [references/syntax-traps.md](references/syntax-traps.md) — 40+ syntax trap table
 - [references/performance.md](references/performance.md) — anti-patterns, text vs fulltext indexes, Eager (3 fix strategies), label inference, batching best practices, parallel runtime
 - [references/advanced-patterns.md](references/advanced-patterns.md) — REPEATABLE ELEMENTS patterns, allReduce stateful traversal, multi-stop QPE, route planning simulation, DAG critical path, temporal fraud detection component graph, cycle detection, OPTIONAL CALL

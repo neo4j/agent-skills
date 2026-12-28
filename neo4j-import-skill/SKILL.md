@@ -9,7 +9,7 @@ description: Import structured data into Neo4j — LOAD CSV, CALL IN TRANSACTION
   pipelines — use neo4j-document-import-skill. Does NOT handle live app write patterns
   (MERGE/CREATE) — use neo4j-cypher-skill. Does NOT handle neo4j-admin backup/restore/config
   — use neo4j-cli-tools-skill.
-version: 1.0.13
+version: 1.0.14
 allowed-tools: Bash WebFetch
 ---
 
@@ -161,6 +161,13 @@ LOAD CSV WITH HEADERS FROM 'file:///archive.csv.gz' AS row ...
 | AWS S3 | `s3://my-bucket/data/persons.csv` |
 | Google Cloud Storage | `gs://my-bucket/persons.csv` |
 | Azure Blob | `azb://account/container/persons.csv` |
+
+Authenticate with a stored secret instead of server-configured credentials [2026.12, Cypher 25] — secret type must match URI scheme; needs `ACCESS SECRET` privilege on the secret:
+```cypher
+CYPHER 25
+LOAD CSV WITH HEADERS FROM 's3://my-bucket/data/persons.csv' WITH SECRET myAwsSecret AS row
+RETURN row.id, row.name LIMIT 5
+```
 
 ### Useful built-in functions inside LOAD CSV
 

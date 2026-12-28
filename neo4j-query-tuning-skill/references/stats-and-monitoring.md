@@ -50,6 +50,7 @@ Key fields:
 - `activeLockCount` — transactions blocking others will have high counts
 - `currentQuery` — the Cypher string currently executing (or last executed)
 - `elapsedTime` — duration since transaction opened
+- `currentQueryProgress` — [2026.12] adds live `concurrentTransactions*` stats (`ConcurrencyLimit`, `PeakConcurrency`, `AvgConcurrency`, `PeakQueuedBatches`, `AvgQueuedBatches`, `Retries`) for `IN CONCURRENT TRANSACTIONS`; absent under parallel runtime. Interpretation → [plan-operators.md](plan-operators.md)
 
 Terminate a transaction:
 ```cypher

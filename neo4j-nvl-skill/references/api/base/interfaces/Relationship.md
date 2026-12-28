@@ -10,23 +10,28 @@ A relationship inside the graph visualization.
 
 ## Properties
 
-| Property | Modifier | Type | Description | Inherited from |
-| ------ | ------ | ------ | ------ | ------ |
-| `caption?` | `public` | `string` | The text to display on the node or relationship. **Remarks** If both `caption` and [captions](Node.md#captions) are provided, `captions` takes precedence. To provide multiple captions with custom styles, use the [captions](Node.md#captions) property. Captions are only visible when using the 'canvas' renderer. **See** [Node.html](Node.md#html) and [Node.icon](Node.md#icon) for labelling nodes with the WebGL renderer. | `GraphElement.caption` |
-| `captionAlign?` | `public` | `"top"` \| `"bottom"` \| `"center"` | The caption align. Has no affect on self-referring relationships. | `GraphElement.captionAlign` |
-| `captionHtml?` | `public` | `HTMLElement` | **`Experimental`** The DOM element to display on top of a relationship caption. The [captionSize](Node.md#captionsize) and [captionAlign](Node.md#captionalign) properties will affect the position and height of the html container element. | - |
-| `captions?` | `public` | [`StyledCaption`](../type-aliases/StyledCaption.md)[] | Multiple captions with individual text styles. **Remarks** Only drawn by the `'canvas'` renderer. For a single unstyled caption use [caption](Node.md#caption). | `GraphElement.captions` |
-| `captionSize?` | `public` | `number` | The caption text size. | `GraphElement.captionSize` |
-| `color?` | `public` | `string` | The color of the graph element. | `GraphElement.color` |
-| `disabled?` | `public` | `boolean` | Whether or not the current node or relationship is disabled. | `GraphElement.disabled` |
-| `from` | `public` | `string` | Node id where the relationship starts from. | - |
-| `hovered?` | `public` | `boolean` | Whether or not the current node or relationship is hovered. | `GraphElement.hovered` |
-| `id` | `readonly` | `string` | The id of the current node or relationship. Ids need to be unique across all nodes and relationships. Ids need to be strings and cannot be empty. | `GraphElement.id` |
-| `overlayIcon?` | `public` | \{ `position?`: `number`[]; `size?`: `number`; `url`: `string`; \} | An icon to be displayed anywhere on top of the graph element. Icons are expected to be square. Works with both renderers. | `GraphElement.overlayIcon` |
-| `overlayIcon.position?` | `public` | `number`[] | The position of the icon relative to the node or relationship. The position is a percentage of the node or relationship size. `[1, 1]` is the bottom right corner of the node or relationship. `[-1, -1]` is the top left corner of the node or relationship. | - |
-| `overlayIcon.size?` | `public` | `number` | The size of the icon relative to the node size or relationship caption size. The size is a percentage of the node size or relationship caption size. | - |
-| `overlayIcon.url` | `public` | `string` | The url to the icon. | - |
-| `selected?` | `public` | `boolean` | Whether or not the current node or relationship is selected. | `GraphElement.selected` |
-| `to` | `public` | `string` | Node id where the relationship points to. | - |
-| `type?` | `public` | `string` | The relationship type. | - |
-| `width?` | `public` | `number` | The width of the relationship. | - |
+| Property | Modifier | Type | Default value | Description | Inherited from |
+| ------ | ------ | ------ | ------ | ------ | ------ |
+| `caption?` | `public` | `string` | `undefined` | The text to display on the node or relationship. **Remarks** If both `caption` and [captions](Node.md#captions) are provided, `captions` takes precedence. To provide multiple captions with custom styles, use the [captions](Node.md#captions) property. Captions are only visible when using the 'canvas' renderer. **See** [Node.html](Node.md#html) and [Node.icon](Node.md#icon) for labelling nodes with the WebGL renderer. | `GraphElement.caption` |
+| `captionAlign?` | `public` | `"top"` \| `"bottom"` \| `"center"` | `undefined` | The caption align. Has no affect on self-referring relationships. | `GraphElement.captionAlign` |
+| ~~`captionHtml?`~~ | `public` | `HTMLElement` | `undefined` | **`Experimental`** The DOM element to display on top of a relationship caption. **Deprecated** Use `html.caption` instead. | - |
+| `captions?` | `public` | [`StyledCaption`](../type-aliases/StyledCaption.md)[] | `undefined` | Multiple captions with individual text styles. **Remarks** Only drawn by the `'canvas'` renderer. For a single unstyled caption use [caption](Node.md#caption). | `GraphElement.captions` |
+| `captionSize?` | `public` | `number` | `undefined` | The caption text size. | `GraphElement.captionSize` |
+| `color?` | `public` | `string` | `undefined` | The color of the graph element. | `GraphElement.color` |
+| `disabled?` | `public` | `boolean` | `undefined` | Whether or not the current node or relationship is disabled. | `GraphElement.disabled` |
+| `from` | `public` | `string` | `undefined` | Node id where the relationship starts from. | - |
+| `hovered?` | `public` | `boolean` | `undefined` | Whether or not the current node or relationship is hovered. | `GraphElement.hovered` |
+| `html?` | `public` | \{ `caption?`: `HTMLElement`; `end?`: `HTMLElement`; `start?`: `HTMLElement`; \} | `undefined` | **`Experimental`** DOM elements to display on the relationship. NVL keeps them upright. Not displayed with the WebGL renderer. | - |
+| `html.caption?` | `public` | `HTMLElement` | `undefined` | Displayed on top of the caption, positioned by [captionSize](Node.md#captionsize) and [captionAlign](Node.md#captionalign). | - |
+| `html.end?` | `public` | `HTMLElement` | `undefined` | Displayed at the end of the relationship, behind the arrowhead, on the side of [captionAlign](Node.md#captionalign). | - |
+| `html.start?` | `public` | `HTMLElement` | `undefined` | Displayed at the start of the relationship, next to the source node, on the side of [captionAlign](Node.md#captionalign). | - |
+| `id` | `readonly` | `string` | `undefined` | The id of the current node or relationship. Ids need to be unique across all nodes and relationships. Ids need to be strings and cannot be empty. | `GraphElement.id` |
+| `lineStyle?` | `public` | `"solid"` \| `"dashed"` | `'solid'` | The stroke style of the relationship line. Arrowheads are always solid. | - |
+| `overlayIcon?` | `public` | \{ `position?`: `number`[]; `size?`: `number`; `url`: `string`; \} | `undefined` | An icon to be displayed anywhere on top of the graph element. Icons are expected to be square. Works with both renderers. | `GraphElement.overlayIcon` |
+| `overlayIcon.position?` | `public` | `number`[] | `[0, 0]`, the center of the node or relationship. | The position of the icon relative to the node or relationship. The position is a percentage of the node or relationship size. `[1, 1]` is the bottom right corner of the node or relationship. `[-1, -1]` is the top left corner of the node or relationship. | - |
+| `overlayIcon.size?` | `public` | `number` | `1`, the same size as the node size or relationship caption size. | The size of the icon relative to the node size or relationship caption size. The size is a percentage of the node size or relationship caption size. | - |
+| `overlayIcon.url` | `public` | `string` | `undefined` | The url to the icon. | - |
+| `selected?` | `public` | `boolean` | `undefined` | Whether or not the current node or relationship is selected. | `GraphElement.selected` |
+| `to` | `public` | `string` | `undefined` | Node id where the relationship points to. | - |
+| `type?` | `public` | `string` | `undefined` | The relationship type. | - |
+| `width?` | `public` | `number` | `undefined` | The width of the relationship. | - |

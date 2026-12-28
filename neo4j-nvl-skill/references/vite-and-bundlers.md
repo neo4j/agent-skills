@@ -2,7 +2,7 @@
 
 When you need this: a layout never finishes in development, the console mentions a worker script, or you set up a new project.
 
-Verification tags: **source**, **types**, **runtime** (see `SKILL.md`).
+Verification tags: **source**, **types**, **runtime**, and **Unverified:** at the start of a sentence for a claim not checked in this repository (see `SKILL.md`).
 
 ## What runs in a worker
 
@@ -14,7 +14,7 @@ If the worker constructor throws, NVL logs a warning and falls back to the synch
 
 With Vite 7.3 the hierarchical layout works in `vite` dev without configuration: Vite discovers `bin-pack` from the worker graph and pre-bundles it. *runtime*
 
-**Symptom (reported with older Vite versions and npm-installed packages, not reproduced in this repository):** switching to `hierarchical` fires `onLayoutComputing(true)` and nothing else. The page console is clean; the worker's console (DevTools → Sources → Threads, or `chrome://inspect/#workers`) shows "Failed to fetch a worker script" or a CJS resolution error. `vite build` + `vite preview` works.
+**Unverified:** the symptom with older Vite versions and npm-installed packages is that switching to `hierarchical` fires `onLayoutComputing(true)` and nothing else. The page console is clean; the worker's console (DevTools → Sources → Threads, or `chrome://inspect/#workers`) shows "Failed to fetch a worker script" or a CJS resolution error. `vite build` + `vite preview` works. This was not reproduced in this repository.
 
 **Cause:** Vite pre-bundles CommonJS dependencies found from the main module graph. If the worker graph is not scanned, `bin-pack` reaches the worker un-bundled.
 
@@ -31,7 +31,7 @@ export default defineConfig({
 
 Restart `vite` after editing `optimizeDeps`; delete `node_modules/.vite` if the change does not take.
 
-With pnpm or other strict hoisting, `bin-pack` is a transitive dependency and not resolvable from the app root. Use Vite's nested syntax (documented by Vite, not exercised in this repository):
+With pnpm or other strict hoisting, `bin-pack` is a transitive dependency and not resolvable from the app root. **Unverified:** Vite's nested syntax is documented by Vite but not exercised in this repository:
 
 ```typescript
 optimizeDeps: {
@@ -39,13 +39,17 @@ optimizeDeps: {
 }
 ```
 
+## Diagnosing it headless
+
+In headless Chrome (Playwright, Puppeteer, CI) the DevTools Threads panel and `chrome://inspect/#workers` are not available, so the worker console described above cannot be read. **Unverified:** the Vite dev server reports the failure instead: look in the terminal that runs `vite` for `The file does not exist at ".../.vite/deps/...worker.js"` (a path in Vite's dependency pre-bundle cache). Restart `vite`, delete `node_modules/.vite` and add the `optimizeDeps` entry above. From the page, the signature is `onLayoutComputing(true)` with no `onLayoutComputing(false)` afterwards (see the last section).
+
 ## Webpack
 
 Webpack 5 handles `new SharedWorker(new URL(..., import.meta.url))` natively; no configuration is needed. The repository's build-tool tests cover webpack and Vite production builds. *source*
 
 ## Other bundlers
 
-Not tested in this repository. Check that the bundler supports `new URL(..., import.meta.url)` in `SharedWorker` constructors and bundles CJS dependencies into worker chunks. If it does not, use `disableWebWorkers`.
+**Unverified:** these bundlers are not tested in this repository. Check that the bundler supports `new URL(..., import.meta.url)` in `SharedWorker` constructors and bundles CJS dependencies into worker chunks. If it does not, use `disableWebWorkers`.
 
 ## `disableWebWorkers`
 

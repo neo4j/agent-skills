@@ -101,9 +101,9 @@ aura-cli instance get abc123def456 --output json
 
 aura-cli instance update <instance-id> \
   --name "new-name" \
-  --memory "16GB"
+  --memory "16GB" --await    # --await: block until done [v1.10.0+]
 
-aura-cli instance pause <instance-id>
+aura-cli instance pause <instance-id> --await    # [v1.10.0+]
 
 aura-cli instance resume <instance-id>
 

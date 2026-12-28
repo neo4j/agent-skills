@@ -14,4 +14,4 @@ Options for the lasso interaction handler to customize its behavior.
 
 | Property | Type | Description |
 | ------ | ------ | ------ |
-| `selectOnRelease?` | `boolean` | If true, the selected items will be automatically selected when the gesture is finished. **Default** `false` |
+| `selectOnRelease?` | `boolean` | If true, the selected items will be automatically selected when the gesture is finished. Selection changes are announced to screen readers unless `disableAria` is set. **Default** `false` |

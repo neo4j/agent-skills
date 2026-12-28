@@ -6,7 +6,7 @@ Verification tags: **source**, **types**, **runtime** (see `SKILL.md`).
 
 ## Options per layout
 
-`clusterBy` is `(nodeId: string) => string | number | undefined`. Nodes returning the same value share a cluster; `undefined` means independent. Keep the function reference stable (`useCallback` in React) or the clustering is re-evaluated on every render. *types*
+`clusterBy` is `(nodeId: string) => string | number | undefined`. Nodes returning the same value share a cluster; a node returning `undefined` is a singleton cluster (no hull, no halo). That is a per-node answer, not a way to turn clustering off (see [Turning clustering off](#turning-clustering-off)). Keep the function reference stable (`useCallback` in React) or the clustering is re-evaluated on every render. *types*
 
 | Layout | Where | Decorations | Hulls / hit-testing |
 |---|---|---|---|
@@ -36,6 +36,20 @@ new NVL(container, nodes, rels, {
 ```
 
 `crossClusterRelationshipMultiplier` (default `0`, capped `0..1`) scales the spring pull of relationships that cross clusters; intra-cluster edges stay at full strength. Values near `1` can destabilise highly connected graphs. *types*
+
+## Turning clustering off
+
+Clustering is active whenever a `clusterBy` function is set, whatever it returns. *source*
+
+| Call | Result |
+|---|---|
+| `setLayoutOptions({ clustering: { clusterBy: undefined } })` | Off: the layout re-seeds without cluster forces and the overlay is cleared. |
+| `setLayoutOptions({ clustering: undefined })` | Off: clears `clusterBy`, re-seeds without cluster forces and clears the overlay. |
+| `clusterBy` that returns `undefined` for every node | **Still on.** Every node is its own cluster, so with the default `crossClusterRelationshipMultiplier: 0` every relationship counts as cross-cluster and its spring pull is damped. |
+| `setLayoutOptions({ clustering: {} })` or `{ clustering: { drawHalo: false } }` | Merged into the existing options; the previous `clusterBy` stays. |
+| `setLayoutOptions({})` or options without a `clustering` key | Clustering is untouched. |
+
+If clustering physics (nodes ignoring their relationships, spread-out components) survives a "disable", check that either `clustering` or `clusterBy` was set to `undefined` explicitly. *source*
 
 ## Outlines and halos
 
@@ -85,3 +99,4 @@ With `clustering.clusterBy` set, the force simulation moves pinned nodes too; re
 - One colour per cluster if you want halos.
 - `selectOnClick: false` if a hull click must not select every member.
 - Stable `clusterBy` reference in React.
+- To disable, set `clustering: undefined` or `clusterBy: undefined` explicitly; do not rely on an all-`undefined` function or an empty `clustering` object.

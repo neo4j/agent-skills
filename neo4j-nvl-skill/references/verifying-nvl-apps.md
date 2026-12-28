@@ -12,7 +12,7 @@ Every NVL instance registers these on `window` (declared in `nvl-window-function
 |---|---|
 | `__Nvl_dumpNodes(instanceId?)` | `NodeWithClientPosition[]`: every node with `x`, `y` and `clientPosition` |
 | `__Nvl_dumpRelationships(instanceId?)` | `Relationship[]` |
-| `__Nvl_getNodesOnScreen(instanceId?)` | `{ nodes, rels }` currently inside the viewport |
+| `__Nvl_getNodesOnScreen(instanceId?)` | `{ nodes, rels }` currently inside the viewport. `rels` is always empty, and each node is only `{ id, x, y }` in layout space: no `clientPosition`, no caption or other node data |
 | `__Nvl_getZoomLevel(instanceId?)` | current zoom |
 | `__Nvl_registerDoneCallback(cb, instanceId)` | registers `cb` for `onLayoutDone`; note the argument order |
 
@@ -24,11 +24,13 @@ await expect.poll(() => page.evaluate(() => window.__Nvl_dumpNodes().length)).to
 await page.evaluate(() => new Promise<void>((resolve) => window.__Nvl_registerDoneCallback(resolve, 'default')))
 ```
 
+For screen coordinates or node data use `__Nvl_dumpNodes()`; compare `clientPosition` with the container size yourself to find the nodes in view. *source, runtime*
+
 ## Detecting a settled layout
 
 - Preferred: `onLayoutDone` (or `__Nvl_registerDoneCallback`).
 - Alternative: poll `__Nvl_dumpNodes()` and compare positions between two polls.
-- `onLayoutComputing(false)` fires when a computation ends; the force-directed layout may compute again after interactions.
+- `onLayoutComputing` is not a settle signal for `forceDirected`: it never fires for it (only `hierarchical` and `d3Force` report it), so a test that waits for `onLayoutComputing(false)` hangs. Use `onLayoutDone`; the force-directed layout fires it again after interactions. *source, runtime*
 
 ## What a screenshot can and cannot show
 

@@ -12,6 +12,8 @@ node when nothing is selected, by `moveStep` screen pixels - or by `largeMoveSte
 while the large step modifier (Shift by default) is held.
 All keys can be reconfigured via [KeyboardInteractionOptions](../type-aliases/KeyboardInteractionOptions.md).
 
+Focus changes are announced to screen readers unless `disableAria` is set.
+
 Callbacks are fired for focus/blur transitions and context-menu activation,
 following the same one-way data-flow pattern as the other interaction handlers.
 

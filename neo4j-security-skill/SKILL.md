@@ -8,7 +8,7 @@ description: Programmatic security management in Neo4j — RBAC/ABAC, user lifec
   — use neo4j-cypher-skill. Does NOT handle cluster ops or backups — use neo4j-cli-tools-skill.
   Property-level security and ABAC require Enterprise Edition.
 allowed-tools: Bash WebFetch
-version: 1.0.15
+version: 1.0.16
 ---
 
 ## When to Use
@@ -270,9 +270,13 @@ GRANT READ {*} ON GRAPH mydb FOR (n) WHERE 3 < n.securityLevel TO regularUsers;
 
 // Dynamic row-level security: property matches caller's native user tags [2026.10, Enterprise]
 GRANT TRAVERSE ON GRAPH * FOR (n:Project) WHERE n.department IN abac.native.user_tags() TO projectTeam;
+
+// List property shares ≥ 1 element with a list, $param, or user tags [2026.12, Cypher 25]
+GRANT READ {*} ON GRAPH * FOR (n:Document) WHERE coll.hasAnyOf(n.classifications, ['gold', 'red']) TO regularUsers;
+GRANT READ {*} ON GRAPH * FOR (n:Document) WHERE coll.hasAnyOf(n.classifications, abac.native.user_tags()) TO regularUsers;
 ```
 
-- `n.prop IN abac.native.user_tags()` [2026.10] — one role serves every tag value; needs `native` in `dbms.security.abac.authorization_providers` (see §6). Cannot negate with `NOT` → grant on positive tag match instead
+- `n.prop IN abac.native.user_tags()` [2026.10] / `abac.plugin.user_tags()` [2026.12] — one role serves every tag value; needs `native` / the plugin in `dbms.security.abac.authorization_providers` (see §6). Neither these nor `coll.hasAnyOf()` can be negated with `NOT` → grant on positive match instead
 - `value IN n.listProp` — list property contains value
 - Missing or scalar property — no match
 - Left value — non-null, not NaN
@@ -358,7 +362,7 @@ GRANT ROLE admin TO AUTH RULE pluginAdminRule;
 **Notes:**
 - Missing claims evaluate to NULL → rule condition false → role not granted
 - Rules apply immediately to existing sessions when claims are already loaded
-- OIDC claims via `abac.oidc.user_attribute()`; native user tags via `abac.native.user_tags()` [2026.06+]; plugin-supplied tags via `abac.plugin.user_tags()` [2026.11+]. All `abac.*` functions valid only in `CREATE`/`ALTER AUTH RULE` conditions (plus `abac.native.user_tags()` in `IN` predicates of property-based `GRANT`) — direct call in a query fails. LDAP has no accessor function — tag the LDAP user's native user object instead
+- OIDC claims via `abac.oidc.user_attribute()`; native user tags via `abac.native.user_tags()` [2026.06+]; plugin-supplied tags via `abac.plugin.user_tags()` [2026.11+]. All `abac.*` functions valid only in `CREATE`/`ALTER AUTH RULE` conditions (plus property-based `GRANT` predicates: `abac.native.user_tags()` [2026.10], `abac.plugin.user_tags()` [2026.12]) — direct call in a query fails. LDAP has no accessor function — tag the LDAP user's native user object instead
 - User-defined functions rejected in PBAC property-rule predicates [2026.06+]
 - Infinigraph (sharded property databases) supports PBAC `READ` only, granted on the virtual database [2026.07+, not on Aura] — see [references/privilege-reference.md](references/privilege-reference.md)
 

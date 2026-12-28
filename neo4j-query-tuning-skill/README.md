@@ -29,3 +29,4 @@ Works with any Neo4j 2025.x / 2026.x instance (self-managed or Aura). Some featu
 
 - [`references/plan-operators.md`](references/plan-operators.md) — complete operator table with all variants
 - [`references/stats-and-monitoring.md`](references/stats-and-monitoring.md) — SHOW TRANSACTIONS, db.stats.*, index health, page cache
+- [`references/cypher-debugger.md`](references/cypher-debugger.md) — `debug.trace()`, debug sessions, breakpoints [2026.12]

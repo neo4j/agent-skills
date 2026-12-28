@@ -30,6 +30,10 @@ batches to avoid exceeding the WebGL context limit of the browser.
 Otherwise, the browser may drop the oldest contexts and warn "Too many active WebGL contexts" when reaching its limit
 and some pictures can fail to render.
 
+The `<img>` gets its size from inline `width` and `height` styles (plus the `width` / `height` attributes),
+so a stylesheet rule that scales it, such as `width: 100%`, needs `!important` to win.
+`max-width` is not set inline and works without it. The image uses `object-fit: contain`.
+
 ## Example
 
 ```tsx
